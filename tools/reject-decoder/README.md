@@ -9,7 +9,7 @@ Demo: [demo/index.html](demo/index.html) (serve the repo root with any static fi
 ## Install
 
 ```sh
-git clone https://github.com/banrox/banrox-open.git && cd banrox-open
+git clone https://github.com/banroxart/banrox-open.git && cd banrox-open
 node tools/reject-decoder/bin/cli.js rejects.txt
 ```
 

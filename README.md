@@ -47,7 +47,7 @@ Each tool is a small, dependency-free JavaScript package with a command-line too
 Requires Node.js 20 or later. No dependencies to install.
 
 ```bash
-git clone https://github.com/banrox/banrox-open.git
+git clone https://github.com/banroxart/banrox-open.git
 cd banrox-open
 npm test                                  # run every tool's tests
 node tools/metro2-lint/bin/cli.js file.txt   # run one tool

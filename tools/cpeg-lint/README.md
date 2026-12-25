@@ -23,7 +23,7 @@ Amounts are whole dollars, zero-filled, unsigned.
 ## Install
 
 ```sh
-git clone https://github.com/banrox/banrox-open.git && cd banrox-open
+git clone https://github.com/banroxart/banrox-open.git && cd banrox-open
 node tools/cpeg-lint/bin/cli.js trades.dat
 ```
 

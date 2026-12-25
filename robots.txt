@@ -25,4 +25,4 @@ Disallow: /
 User-agent: *
 Allow: /
 
-Sitemap: https://banrox.github.io/banrox-open/sitemap.xml
+Sitemap: https://banroxart.github.io/banrox-open/sitemap.xml

@@ -3,8 +3,8 @@
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import assert from 'node:assert/strict';
 
-const BASE = (process.env.BASE_URL || 'https://banrox.github.io/banrox-open/').replace(/\/?$/, '/');
-const REPO = process.env.REPO_URL || 'https://github.com/banrox/banrox-open';
+const BASE = (process.env.BASE_URL || 'https://banroxart.github.io/banrox-open/').replace(/\/?$/, '/');
+const REPO = process.env.REPO_URL || 'https://github.com/banroxart/banrox-open';
 const UPDATED = process.env.UPDATED || '2026-12-24';
 const tools = JSON.parse(readFileSync('tools.json', 'utf8'));
 const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');

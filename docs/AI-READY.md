@@ -16,7 +16,7 @@ This repo follows the Banrox AI-Ready Website Standard (GEO, AEO and SEO). This 
 
 ## Needs an owner after publishing
 - [ ] Create the GitHub org and repo, then enable Pages (deploy from the main branch, root folder).
-- [ ] If the URL isn't https://banrox.github.io/banrox-open/, set BASE_URL and REPO_URL, then run `npm run build`.
+- [ ] If the URL isn't https://banroxart.github.io/banrox-open/, set BASE_URL and REPO_URL, then run `npm run build`.
 - [ ] Verify the site in Bing Webmaster Tools and Google Search Console, and submit the sitemap.
 - [ ] Add the IndexNow key file and run `npm run indexnow` after each release.
 - [ ] Check Bing AI Performance and AI referral traffic monthly.
