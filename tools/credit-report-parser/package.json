@@ -1,0 +1,12 @@
+{
+  "name": "@banrox/credit-report-parser",
+  "version": "0.1.0",
+  "description": "Turn the text of a consumer credit report into structured data: personal info, tradelines, inquiries and public records.",
+  "type": "module",
+  "license": "Apache-2.0",
+  "main": "src/index.js",
+  "exports": "./src/index.js",
+  "bin": { "credit-report-parser": "bin/cli.js" },
+  "engines": { "node": ">=20" },
+  "scripts": { "test": "node --test \"test/*.test.js\"" }
+}

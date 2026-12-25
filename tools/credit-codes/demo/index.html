@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>credit-codes: look up Metro 2 credit reporting codes in plain words | Banrox Open</title>
+<meta name="description" content="Free open-source lookup for Metro 2 codes: account status, payment rating, special comment, compliance condition, ECOA, account and portfolio type.">
+<!-- bx:seo -->
+<link rel="canonical" href="https://banrox.github.io/banrox-open/tools/credit-codes/demo/">
+<meta name="robots" content="index,follow">
+<meta property="og:type" content="website"><meta property="og:site_name" content="Banrox Open">
+<meta property="og:title" content="credit-codes: look up Metro 2 credit reporting codes in plain words | Banrox Open"><meta property="og:description" content="Free open-source lookup for Metro 2 codes: account status, payment rating, special comment, compliance condition, ECOA, account and portfolio type.">
+<meta property="og:url" content="https://banrox.github.io/banrox-open/tools/credit-codes/demo/"><meta name="twitter:card" content="summary">
+<link rel="icon" href="https://banrox.github.io/banrox-open/assets/banrox-logo-header.svg" type="image/svg+xml">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://banrox.com/#organization","name":"Banrox Inc.","url":"https://banrox.com","logo":"https://banrox.github.io/banrox-open/assets/banrox-logo-header.svg","address":{"@type":"PostalAddress","streetAddress":"40 N Altadena Dr, Ste 105","addressLocality":"Pasadena","addressRegion":"CA","postalCode":"91107","addressCountry":"US"}},{"@type":"SoftwareApplication","@id":"https://banrox.github.io/banrox-open/tools/credit-codes/demo/#app","name":"credit-codes","description":"Free open-source lookup for Metro 2 codes: account status, payment rating, special comment, compliance condition, ECOA, account and portfolio type.","url":"https://banrox.github.io/banrox-open/tools/credit-codes/demo/","applicationCategory":"DeveloperApplication","operatingSystem":"Any (Node.js 20+, modern browser)","isAccessibleForFree":true,"license":"https://www.apache.org/licenses/LICENSE-2.0","dateModified":"2026-12-24","publisher":{"@id":"https://banrox.com/#organization"},"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"sameAs":"https://github.com/banrox/banrox-open/tree/main/tools/credit-codes"},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Banrox Open","item":"https://banrox.github.io/banrox-open/"},{"@type":"ListItem","position":2,"name":"credit-codes","item":"https://banrox.github.io/banrox-open/tools/credit-codes/demo/"}]},{"@type":"FAQPage","mainEntity":[{"@type":"Question","name":"What does Account Status 97 mean?","acceptedAnswer":{"@type":"Answer","text":"The unpaid balance was reported as a loss, which is a charge-off. The furnisher must also report the Original Charge-off Amount and the Date of First Delinquency."}},{"@type":"Question","name":"What is the difference between Account Status and Payment Rating?","acceptedAnswer":{"@type":"Answer","text":"Account Status is the account's condition this month. Payment Rating is reported only with some statuses, such as 13 (paid or closed) or 05 (transferred), to show how current the account was when that happened."}},{"@type":"Question","name":"What does Compliance Condition Code XB mean?","acceptedAnswer":{"@type":"Answer","text":"The consumer disputes the account information under the Fair Credit Reporting Act and the furnisher is investigating. XC is used when the investigation is done and the consumer still disagrees, and XR removes the code."}},{"@type":"Question","name":"What is an ECOA code?","acceptedAnswer":{"@type":"Answer","text":"It says how a person is tied to the account: individual (1), joint (2), authorized user (3), co-maker (5), maker (7), ended association (T), business (W), deceased (X), or delete this person (Z)."}},{"@type":"Question","name":"Is this list official?","acceptedAnswer":{"@type":"Answer","text":"No. The codes follow the public Metro 2 format as best we know it. The Credit Reporting Resource Guide published by CDIA is the authority, and it changes over time."}}]}]}</script>
+<!-- /bx:seo -->
+<link rel="stylesheet" href="../../../assets/banrox.css">
+<style>
+  .bx-row{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+  .bx-upload{position:relative;display:inline-flex;align-items:center;font:600 14px var(--font);color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:12px 18px;cursor:pointer;margin:0}
+  .bx-upload:focus-within{outline:2px solid var(--brand-bright);outline-offset:2px}
+  .bx-upload input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%}
+  button:active,.bx-upload:active{transform:translateY(1px)}
+  button.bx-ghost:hover,.bx-upload:hover{color:var(--ink);border-color:var(--subtle)}
+  article>section{margin-top:44px}
+  h3{font-size:16px;margin:20px 0 4px}
+  article p,article li{color:var(--muted);max-width:68ch}
+  article ul{padding-left:20px}
+  .bx-stats{display:flex;flex-wrap:wrap;gap:8px 20px;margin:16px 0 12px;font-weight:600}
+  .bx-scroll{overflow-x:auto;border:1px solid var(--line);border-radius:10px}
+  .bx-scroll th,.bx-scroll td{white-space:nowrap}
+  .bx-scroll td.msg{white-space:normal;min-width:240px}
+  .bx-empty{color:var(--subtle);margin:16px 0 0}
+  .bx-fields{display:grid;gap:14px;grid-template-columns:1fr}
+  @media (min-width:720px){.bx-fields{grid-template-columns:2fr 1fr}}
+  textarea{min-height:120px}
+  @media (max-width:640px){.bx-wrap{padding:20px 16px 48px}.bx-top{margin-bottom:28px}table{font-size:13px}}
+</style>
+</head>
+<body>
+<div class="bx-wrap">
+  <header class="bx-top"><a class="bx-home" href="../../../"><img src="../../../assets/banrox-logo-header.svg" alt="Banrox" width="112" height="24"><span class="bx-name">Open</span></a><span class="bx-tag">credit-codes</span></header>
+  <main>
+  <article>
+    <h1>credit-<em>codes</em></h1>
+    <p class="bx-lede">credit-codes is a free, open-source tool that looks up Metro 2 credit reporting codes and explains what each one means in plain words.</p>
+
+    <section aria-labelledby="does">
+      <h2 id="does">What it does</h2>
+      <ul>
+        <li>Looks up a code exactly, ignoring case, in every category at once or in one category you pick.</li>
+        <li>Searches meanings by words, such as "charge-off" or "chapter 13 dismissed", when the query is not a code.</li>
+        <li>Shows the field each code belongs to and its positions in the 426-character Metro 2 Base Segment.</li>
+        <li>Covers Account Status, Payment Rating, Payment History Profile, Portfolio Type, Account Type, Special Comment, Compliance Condition Code, ECOA Code, Consumer Information Indicator, Terms Frequency, Interest Type, Address Indicator, Residence Code and Generation Code.</li>
+        <li>Takes many queries at once, one per line, pasted or from a file.</li>
+      </ul>
+      <p>Account Type, Special Comment, Consumer Information Indicator and Address Indicator are partial lists of common codes.</p>
+    </section>
+
+    <section aria-labelledby="try">
+      <h2 id="try">Look up codes</h2>
+      <div class="bx-card">
+        <div class="bx-fields">
+          <div>
+            <label for="input">Codes or words, one per line</label>
+            <textarea id="input" spellcheck="false" autocomplete="off"></textarea>
+          </div>
+          <div>
+            <label for="category">Category</label>
+            <select id="category"><option value="">All categories</option></select>
+          </div>
+        </div>
+        <div class="bx-row">
+          <button type="button" id="run">Look up</button>
+          <button type="button" class="bx-ghost" id="sample">Load sample</button>
+          <label class="bx-upload">Upload list<input type="file" id="file" accept=".txt,.csv,text/plain"></label>
+        </div>
+      </div>
+      <div id="results" aria-live="polite"><p class="bx-empty">Type a code such as 97 or XB, or pick a category and press Look up to list all of its codes.</p></div>
+    </section>
+
+    <section aria-labelledby="use">
+      <h2 id="use">How to use it</h2>
+      <p>From the command line (Node 20 or later). Exit code is 1 when a query matches nothing.</p>
+      <pre><code>node tools/credit-codes/bin/cli.js 97 XB
+node tools/credit-codes/bin/cli.js "charge-off" --json
+node tools/credit-codes/bin/cli.js --category ecoa
+node tools/credit-codes/bin/cli.js --list</code></pre>
+      <p>As a library:</p>
+      <pre><code>import { lookup, listCategory, CATEGORIES } from '@banrox/credit-codes';
+
+lookup('97');              // [{ category: 'accountStatus', code: '97', meaning: 'Unpaid balance reported as a loss (charge-off).', ... }]
+lookup('M', 'portfolioType');
+listCategory('ecoa');</code></pre>
+    </section>
+
+    <section aria-labelledby="faq">
+      <h2 id="faq">Frequently asked questions</h2>
+      <h3>What does Account Status 97 mean?</h3>
+      <p>The unpaid balance was reported as a loss, which is a charge-off. The furnisher must also report the Original Charge-off Amount and the Date of First Delinquency.</p>
+      <h3>What is the difference between Account Status and Payment Rating?</h3>
+      <p>Account Status is the account's condition this month. Payment Rating is reported only with some statuses, such as 13 (paid or closed) or 05 (transferred), to show how current the account was when that happened.</p>
+      <h3>What does Compliance Condition Code XB mean?</h3>
+      <p>The consumer disputes the account information under the Fair Credit Reporting Act and the furnisher is investigating. XC is used when the investigation is done and the consumer still disagrees, and XR removes the code.</p>
+      <h3>What is an ECOA code?</h3>
+      <p>It says how a person is tied to the account: individual (1), joint (2), authorized user (3), co-maker (5), maker (7), ended association (T), business (W), deceased (X), or delete this person (Z).</p>
+      <h3>Is this list official?</h3>
+      <p>No. The codes follow the public Metro 2 format as best we know it. The Credit Reporting Resource Guide published by CDIA is the authority, and it changes over time.</p>
+    </section>
+
+    <section aria-labelledby="sources">
+      <h2 id="sources">Sources</h2>
+      <ul>
+        <li><a href="https://www.cdiaonline.org/resources/furnishers-of-data-overview/">CDIA: Metro 2 format and CRRG overview for data furnishers</a></li>
+        <li><a href="https://www.law.cornell.edu/uscode/text/15/1681s-2">15 U.S.C. 1681s-2, responsibilities of furnishers, including dispute notices</a></li>
+        <li><a href="https://www.law.cornell.edu/uscode/text/15/1691">15 U.S.C. 1691, Equal Credit Opportunity Act</a></li>
+        <li><a href="https://www.ecfr.gov/current/title-12/chapter-X/part-1022/subpart-E">12 CFR Part 1022, Subpart E (Regulation V), duties of furnishers</a></li>
+        <li><a href="https://www.consumerfinance.gov/compliance/compliance-resources/other-applicable-requirements/fair-credit-reporting-act/">CFPB credit reporting requirements (FCRA)</a></li>
+      </ul>
+      <p>Last updated <time datetime="2026-12-24">24 December 2026</time>.</p>
+    </section>
+  </article>
+  </main>
+  <footer class="bx-foot">Banrox Open · Apache-2.0 · Educational tool, not legal advice. Banrox is not a consumer reporting agency.</footer>
+</div>
+<script type="module">
+  import { lookup, listCategory, CATEGORIES } from '../src/index.js';
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  for (const [k, c] of Object.entries(CATEGORIES)) $('category').add(new Option(c.title, k));
+
+  function run() {
+    const cat = $('category').value || undefined;
+    const queries = $('input').value.split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
+    if (!queries.length && !cat) { $('results').innerHTML = '<p class="bx-empty">Nothing to look up yet. Type a code or pick a category.</p>'; return; }
+    const results = queries.length ? queries.map((q) => ({ q, m: lookup(q, cat) })) : [{ q: CATEGORIES[cat].title, m: listCategory(cat) }];
+    const missed = results.filter((r) => !r.m.length).length;
+    const rows = results.flatMap((r) => r.m.length
+      ? r.m.map((m) => `<tr><td>${esc(r.q)}</td><td>${esc(m.title)}</td><td><code>${esc(m.code)}</code></td><td>${esc(m.positions)}</td><td class="msg">${esc(m.meaning)}</td></tr>`)
+      : [`<tr><td>${esc(r.q)}</td><td class="bx-warn" colspan="4">No match</td></tr>`]).join('');
+    $('results').innerHTML = `
+      <p class="bx-stats"><span>${results.length} queries</span><span class="bx-ok">${results.length - missed} matched</span><span class="bx-warn">${missed} no match</span></p>
+      <div class="bx-scroll" role="region" aria-label="Code meanings" tabindex="0"><table>
+        <caption class="bx-empty" style="text-align:left;padding:8px 10px;margin:0">Code meanings</caption>
+        <thead><tr><th scope="col">Query</th><th scope="col">Field</th><th scope="col">Code</th><th scope="col">Positions</th><th scope="col">Meaning</th></tr></thead>
+        <tbody>${rows}</tbody></table></div>`;
+  }
+  $('run').addEventListener('click', run);
+  $('sample').addEventListener('click', () => { $('input').value = '97\nXB\n2A\ncharge-off\nchapter 13 dismissed\nZZ'; $('category').value = ''; run(); });
+  $('file').addEventListener('change', async (e) => { const f = e.target.files[0]; if (f) { $('input').value = await f.text(); run(); } });
+</script>
+</body>
+</html>

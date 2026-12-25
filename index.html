@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Banrox Open: open-source Metro 2, FCRA and lending tools</title>
+<meta name="description" content="Free, open-source tools for credit reporting, disputes and lending compliance: Metro 2 linting, FCRA deadlines, adverse action reasons, fair lending checks and test data.">
+<link rel="stylesheet" href="assets/banrox.css">
+<!-- bx:seo -->
+<link rel="canonical" href="https://banrox.github.io/banrox-open/">
+<meta name="robots" content="index,follow">
+<meta property="og:type" content="website"><meta property="og:site_name" content="Banrox Open">
+<meta property="og:title" content="Banrox Open: open-source Metro 2, FCRA and lending tools"><meta property="og:description" content="Free, open-source tools for credit reporting, disputes and lending compliance: Metro 2 linting, FCRA deadlines, adverse action reasons, fair lending checks and test data.">
+<meta property="og:url" content="https://banrox.github.io/banrox-open/"><meta name="twitter:card" content="summary">
+<link rel="icon" href="https://banrox.github.io/banrox-open/assets/banrox-logo-header.svg" type="image/svg+xml">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://banrox.com/#organization","name":"Banrox Inc.","url":"https://banrox.com","logo":"https://banrox.github.io/banrox-open/assets/banrox-logo-header.svg","address":{"@type":"PostalAddress","streetAddress":"40 N Altadena Dr, Ste 105","addressLocality":"Pasadena","addressRegion":"CA","postalCode":"91107","addressCountry":"US"}},{"@type":"WebSite","@id":"https://banrox.github.io/banrox-open/#site","name":"Banrox Open","url":"https://banrox.github.io/banrox-open/","publisher":{"@id":"https://banrox.com/#organization"},"inLanguage":"en-US"},{"@type":"ItemList","name":"Banrox Open tools","itemListElement":[{"@type":"ListItem","position":1,"name":"metro2-lint","url":"https://banrox.github.io/banrox-open/tools/metro2-lint/demo/"},{"@type":"ListItem","position":2,"name":"cpeg-lint","url":"https://banrox.github.io/banrox-open/tools/cpeg-lint/demo/"},{"@type":"ListItem","position":3,"name":"reject-decoder","url":"https://banrox.github.io/banrox-open/tools/reject-decoder/demo/"},{"@type":"ListItem","position":4,"name":"furnishing-diff","url":"https://banrox.github.io/banrox-open/tools/furnishing-diff/demo/"},{"@type":"ListItem","position":5,"name":"furnisher-readiness","url":"https://banrox.github.io/banrox-open/tools/furnisher-readiness/demo/"},{"@type":"ListItem","position":6,"name":"credit-codes","url":"https://banrox.github.io/banrox-open/tools/credit-codes/demo/"},{"@type":"ListItem","position":7,"name":"eoscar-sandbox","url":"https://banrox.github.io/banrox-open/tools/eoscar-sandbox/demo/"},{"@type":"ListItem","position":8,"name":"fcra-clock","url":"https://banrox.github.io/banrox-open/tools/fcra-clock/demo/"},{"@type":"ListItem","position":9,"name":"dofd-timeline","url":"https://banrox.github.io/banrox-open/tools/dofd-timeline/demo/"},{"@type":"ListItem","position":10,"name":"adverse-action-mapper","url":"https://banrox.github.io/banrox-open/tools/adverse-action-mapper/demo/"},{"@type":"ListItem","position":11,"name":"fairlens","url":"https://banrox.github.io/banrox-open/tools/fairlens/demo/"},{"@type":"ListItem","position":12,"name":"enforcement-atlas","url":"https://banrox.github.io/banrox-open/tools/enforcement-atlas/demo/"},{"@type":"ListItem","position":13,"name":"credit-report-parser","url":"https://banrox.github.io/banrox-open/tools/credit-report-parser/demo/"},{"@type":"ListItem","position":14,"name":"cashflow-features","url":"https://banrox.github.io/banrox-open/tools/cashflow-features/demo/"},{"@type":"ListItem","position":15,"name":"shared-credit-ledger","url":"https://banrox.github.io/banrox-open/tools/shared-credit-ledger/demo/"},{"@type":"ListItem","position":16,"name":"credit-fixtures","url":"https://banrox.github.io/banrox-open/tools/credit-fixtures/demo/"}]},{"@type":"FAQPage","mainEntity":[{"@type":"Question","name":"What is Banrox Open?","acceptedAnswer":{"@type":"Answer","text":"Banrox Open is a free, open-source library of tools for credit reporting, disputes and lending compliance, published by Banrox Inc. under the Apache-2.0 license."}},{"@type":"Question","name":"Are there open-source Metro 2 tools?","acceptedAnswer":{"@type":"Answer","text":"Yes. metro2-lint checks Metro 2 files before submission, credit-codes explains Metro 2 codes, furnishing-diff compares monthly files and credit-fixtures generates synthetic Metro 2 test data."}},{"@type":"Question","name":"Does my data leave the browser?","acceptedAnswer":{"@type":"Answer","text":"No. The demos run entirely in your browser and send nothing to a server."}},{"@type":"Question","name":"Is this legal advice?","acceptedAnswer":{"@type":"Answer","text":"No. These are educational and engineering tools. Banrox is not a consumer reporting agency. Check results against the current Credit Reporting Resource Guide and your own counsel."}}]}]}</script>
+<!-- /bx:seo -->
+</head><body><div class="bx-wrap">
+<header class="bx-top"><img src="assets/banrox-logo-header.svg" alt="Banrox" width="112" height="24"><span class="bx-name">Open</span><span class="bx-tag">Apache-2.0</span></header>
+<main><article>
+<h1>Open tools for credit <em>infrastructure.</em></h1>
+<p class="bx-lede">Banrox Open is a free, open-source library of 16 tools for the people who build and run US credit reporting and lending: furnishers, compliance teams, fintech engineers and consumer advocates. Each tool has a command-line tool, a JavaScript library, tests and an in-browser demo.</p>
+<section><h2>Credit reporting files</h2><div class="bx-grid">
+<div class="bx-card"><h3><a href="tools/metro2-lint/demo/">metro2-lint</a></h3><p>Checks a lender's monthly Metro 2 file for mistakes before it goes to the credit bureaus.</p><p><a href="https://github.com/banrox/banrox-open/tree/main/tools/metro2-lint">Source code</a></p></div>
+<div class="bx-card"><h3><a href="tools/cpeg-lint/demo/">cpeg-lint</a></h3><p>Checks business credit files in Experian's commercial (CPEG) layout.</p><p><a href="https://github.com/banrox/banrox-open/tree/main/tools/cpeg-lint">Source code</a></p></div>
+<div class="bx-card"><h3><a href="tools/reject-decoder/demo/">reject-decoder</a></h3><p>Explains in plain words why a bureau rejected records in a file.</p><p><a href="https://github.com/banrox/banrox-open/tree/main/tools/reject-decoder">Source code</a></p></div>
+<div class="bx-card"><h3><a href="tools/furnishing-diff/demo/">furnishing-diff</a></h3><p>Compares this month's file with last month's and flags changes that shouldn't happen.</p><p><a href="https://github.com/banrox/banrox-open/tree/main/tools/furnishing-diff">Source code</a></p></div>
+<div class="bx-card"><h3><a href="tools/furnisher-readiness/demo/">furnisher-readiness</a></h3><p>Checks whether a company is ready to start reporting to the bureaus.</p><p><a href="https://github.com/banrox/banrox-open/tree/main/tools/furnisher-readiness">Source code</a></p></div>
+<div class="bx-card"><h3><a href="tools/credit-codes/demo/">credit-codes</a></h3><p>Plain-word lookup for Metro 2 codes: status, special comments, ECOA and more.</p><p><a href="https://github.com/banrox/banrox-open/tree/main/tools/credit-codes">Source code</a></p></div>
+</div></section>
+<section><h2>Disputes and deadlines</h2><div class="bx-grid">
+<div class="bx-card"><h3><a href="tools/eoscar-sandbox/demo/">eoscar-sandbox</a></h3><p>Practice answering a credit dispute the way it works in e-OSCAR.</p><p><a href="https://github.com/banrox/banrox-open/tree/main/tools/eoscar-sandbox">Source code</a></p></div>
+<div class="bx-card"><h3><a href="tools/fcra-clock/demo/">fcra-clock</a></h3><p>Tracks FCRA deadlines, like the 30-day window to finish a dispute.</p><p><a href="https://github.com/banrox/banrox-open/tree/main/tools/fcra-clock">Source code</a></p></div>
+<div class="bx-card"><h3><a href="tools/dofd-timeline/demo/">dofd-timeline</a></h3><p>Works out the date of first delinquency and when a late mark must come off.</p><p><a href="https://github.com/banrox/banrox-open/tree/main/tools/dofd-timeline">Source code</a></p></div>
+</div></section>
+<section><h2>Lending decisions and fair lending</h2><div class="bx-grid">
+<div class="bx-card"><h3><a href="tools/adverse-action-mapper/demo/">adverse-action-mapper</a></h3><p>Turns the reasons behind a declined application into the reasons the denial notice must give.</p><p><a href="https://github.com/banrox/banrox-open/tree/main/tools/adverse-action-mapper">Source code</a></p></div>
+<div class="bx-card"><h3><a href="tools/fairlens/demo/">fairlens</a></h3><p>Checks lending decisions for unfair outcomes between groups.</p><p><a href="https://github.com/banrox/banrox-open/tree/main/tools/fairlens">Source code</a></p></div>
+<div class="bx-card"><h3><a href="tools/enforcement-atlas/demo/">enforcement-atlas</a></h3><p>Index of government actions against companies for credit reporting and lending violations.</p><p><a href="https://github.com/banrox/banrox-open/tree/main/tools/enforcement-atlas">Source code</a></p></div>
+</div></section>
+<section><h2>Data for builders</h2><div class="bx-grid">
+<div class="bx-card"><h3><a href="tools/credit-report-parser/demo/">credit-report-parser</a></h3><p>Reads a credit report and turns it into clean data.</p><p><a href="https://github.com/banrox/banrox-open/tree/main/tools/credit-report-parser">Source code</a></p></div>
+<div class="bx-card"><h3><a href="tools/cashflow-features/demo/">cashflow-features</a></h3><p>Turns bank transactions into the numbers lenders use for cash-flow underwriting.</p><p><a href="https://github.com/banrox/banrox-open/tree/main/tools/cashflow-features">Source code</a></p></div>
+<div class="bx-card"><h3><a href="tools/shared-credit-ledger/demo/">shared-credit-ledger</a></h3><p>Tracks shared credit lines with more than one borrower and how each person gets reported.</p><p><a href="https://github.com/banrox/banrox-open/tree/main/tools/shared-credit-ledger">Source code</a></p></div>
+<div class="bx-card"><h3><a href="tools/credit-fixtures/demo/">credit-fixtures</a></h3><p>Realistic synthetic sample credit files and reports for testing.</p><p><a href="https://github.com/banrox/banrox-open/tree/main/tools/credit-fixtures">Source code</a></p></div>
+</div></section>
+<section><h2>How to use it</h2><pre><code>git clone https://github.com/banrox/banrox-open.git
+cd banrox-open
+npm test
+node tools/metro2-lint/bin/cli.js file.txt</code></pre></section>
+<section><h2>Frequently asked questions</h2>
+<h3>What is Banrox Open?</h3>
+<p>Banrox Open is a free, open-source library of tools for credit reporting, disputes and lending compliance, published by Banrox Inc. under the Apache-2.0 license.</p>
+<h3>Are there open-source Metro 2 tools?</h3>
+<p>Yes. metro2-lint checks Metro 2 files before submission, credit-codes explains Metro 2 codes, furnishing-diff compares monthly files and credit-fixtures generates synthetic Metro 2 test data.</p>
+<h3>Does my data leave the browser?</h3>
+<p>No. The demos run entirely in your browser and send nothing to a server.</p>
+<h3>Is this legal advice?</h3>
+<p>No. These are educational and engineering tools. Banrox is not a consumer reporting agency. Check results against the current Credit Reporting Resource Guide and your own counsel.</p>
+</section>
+<section><h2>About</h2><p>Published by <a href="https://banrox.com">Banrox Inc.</a>, 40 N Altadena Dr, Ste 105, Pasadena, CA 91107. Source on <a href="https://github.com/banrox/banrox-open">GitHub</a>. All sample data is synthetic.</p>
+<p>Last updated <time datetime="2026-12-24">24 December 2026</time>.</p></section>
+</article></main>
+<footer class="bx-foot">Banrox Open · Apache-2.0 · Educational tools, not legal advice. Banrox is not a consumer reporting agency.</footer>
+</div></body></html>

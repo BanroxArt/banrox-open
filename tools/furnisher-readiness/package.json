@@ -1,0 +1,12 @@
+{
+  "name": "@banrox/furnisher-readiness",
+  "version": "0.1.0",
+  "description": "Checklist and score for whether a company is ready to furnish data to the credit bureaus: Metro 2 data, FCRA 623 duties, Regulation V policies and disputes.",
+  "type": "module",
+  "license": "Apache-2.0",
+  "main": "src/index.js",
+  "exports": "./src/index.js",
+  "bin": { "furnisher-readiness": "bin/cli.js" },
+  "engines": { "node": ">=20" },
+  "scripts": { "test": "node --test \"test/*.test.js\"" }
+}

@@ -1,0 +1,142 @@
+// Synthetic practice cases. Every name, number and date here is made up.
+export const SCENARIOS = [
+  {
+    id: 'mixed-file',
+    title: 'Not my account: near-match identity',
+    acdv: {
+      control: 'SBX-2601-0007', received: '2026-01-14', responseDue: '2026-02-11', code: 'S01',
+      statement: 'This account is not mine. I have never had a card with this lender.',
+      consumer: { name: 'Tamsin Wolcott', address: '418 Larkfield Rd, Dayton OH 45409', ssn: 'XXX-XX-4821', dob: '1987-03-09' },
+      reported: { account: 'XXXX-3317', type: 'Credit card', status: 'Charged off', balance: 2310, dofd: '2024-05-10' },
+      documents: ['Copy of driver license (Ohio)'],
+    },
+    records: [
+      'Account holder: Tamsin Walcott, SSN ending 4812, DOB 1979-11-02.',
+      'Address on file: 77 Briar Glen Ct, Tucson AZ 85718 since 2015.',
+      'No payment, call or login history links this account to the consumer in the ACDV.',
+    ],
+    answer: { response: 'delete', changes: {} },
+    explain: 'The name, SSN and date of birth differ from your account holder. This is a different person on the bureau file, so the tradeline should come off this consumer\'s report. It is not identity theft: the account is real and belongs to your actual customer.',
+    wrong: {
+      verify: 'Your own records show a different SSN and date of birth. Verifying would keep someone else\'s debt on this consumer\'s file.',
+      update: 'No field change fixes a tradeline that belongs to another person.',
+      delete_fraud: 'Nobody claimed or showed identity theft. The account is your real customer\'s, so a fraud deletion would be the wrong record.',
+    },
+  },
+  {
+    id: 'identity-theft',
+    title: 'Identity theft with an FTC report',
+    acdv: {
+      control: 'SBX-2602-0112', received: '2026-02-03', responseDue: '2026-03-05', code: 'S02',
+      statement: 'Someone opened this loan in my name. I filed an identity theft report and a police report.',
+      consumer: { name: 'Rafael Quintero', address: '2290 Cedar Hollow Dr, Raleigh NC 27606', ssn: 'XXX-XX-0539', dob: '1991-07-22' },
+      reported: { account: 'XXXX-8840', type: 'Installment loan', status: 'Collection', balance: 4875, dofd: '2025-09-01' },
+      documents: ['FTC identity theft report', 'Police report, Raleigh PD', 'Utility bill at the Raleigh address'],
+    },
+    records: [
+      'Opened online on 2025-08-03. Application address: 15 Pier St Apt 3, Newark NJ 07105.',
+      'Funds sent to a prepaid card the same day. No payment was ever made.',
+      'Your fraud tool flagged the device on 2025-08-03; the flag was never reviewed.',
+      'The SSN and DOB on the application match the consumer.',
+    ],
+    answer: { response: 'delete_fraud', changes: {} },
+    explain: 'The consumer\'s identity was used, but everything about the account points to a third party: an address they never lived at, funds sent to a prepaid card, and a device flag. With an identity theft report on file, delete it as fraud so it is not reported again.',
+    wrong: {
+      verify: 'The SSN matching is the point of identity theft, not proof the consumer opened the account. Your records support fraud.',
+      update: 'Changing the balance or status leaves a fraudulent account on the file.',
+      delete: 'Deleting is close, but the reason matters. Recording it as fraud tells the bureau and your own systems not to bring it back.',
+    },
+  },
+  {
+    id: 'late-mark-error',
+    title: 'Late payment that was a posting error',
+    acdv: {
+      control: 'SBX-2603-0451', received: '2026-03-09', responseDue: '2026-04-08', code: 'S03',
+      statement: 'I paid on time in September 2025. I have my bank statement.',
+      consumer: { name: 'Odalys Brennan', address: '61 Wexford Ln, Boise ID 83702', ssn: 'XXX-XX-7716', dob: '1983-12-01' },
+      reported: { account: 'XXXX-2025', type: 'Auto loan', status: 'Current', balance: 11640, history: { '2025-08': 'OK', '2025-09': '30', '2025-10': 'OK' } },
+      documents: ['Bank statement showing a payment to you on 2025-09-12'],
+    },
+    records: [
+      'Payment due 2025-09-15. Payment of $412.00 received 2025-09-12.',
+      'The payment was applied to a different loan by mistake and moved back on 2025-10-02.',
+      'Every other month is paid on time.',
+    ],
+    answer: { response: 'update', changes: { 'history.2025-09': 'OK' } },
+    explain: 'The payment arrived before the due date and only posted late because of your error. Change September 2025 to current and leave the rest as reported.',
+    wrong: {
+      verify: 'Your own records show the payment came in on time. Verifying an error you know about breaks the duty to correct inaccurate data.',
+      delete: 'The account is accurate apart from one month. Deleting it removes years of on-time history the consumer wants on the file.',
+      delete_fraud: 'There is no fraud here.',
+    },
+  },
+  {
+    id: 'paid-balance',
+    title: 'Balance still showing after payoff',
+    acdv: {
+      control: 'SBX-2604-0230', received: '2026-04-20', responseDue: '2026-05-20', code: 'S04',
+      statement: 'I paid this off in November. It still shows I owe $1,240.',
+      consumer: { name: 'Kwame Halvorsen', address: '900 Tidewater Blvd, Norfolk VA 23510', ssn: 'XXX-XX-3390', dob: '1975-05-17' },
+      reported: { account: 'XXXX-6102', type: 'Personal loan', status: 'Current', balance: 1240 },
+      documents: ['Payoff letter dated 2025-11-20'],
+    },
+    records: [
+      'Payoff of $1,240.00 posted 2025-11-20. Account closed with a zero balance.',
+      'The monthly data file stopped including this account after it closed, so the last reported balance stayed on the bureau file.',
+    ],
+    answer: { response: 'update', changes: { balance: 0, status: ['Paid', 'Closed'] } },
+    explain: 'The account was paid in full. Report a zero balance and a paid or closed status. Also fix the data file so closed accounts get a final update.',
+    wrong: {
+      verify: 'The reported balance no longer matches your records.',
+      delete: 'A paid-as-agreed loan is accurate positive history. Correct it rather than remove it.',
+      delete_fraud: 'There is no fraud here.',
+    },
+  },
+  {
+    id: 'valid-chargeoff',
+    title: 'Charge-off the records support',
+    acdv: {
+      control: 'SBX-2605-0918', received: '2026-05-11', responseDue: '2026-06-10', code: 'S05',
+      statement: 'This is wrong and hurting my score. Please remove it.',
+      consumer: { name: 'Priya Castellano', address: '3 Juniper Ct, Lansing MI 48911', ssn: 'XXX-XX-6604', dob: '1990-10-30' },
+      reported: { account: 'XXXX-4471', type: 'Credit card', status: 'Charged off', balance: 3982, dofd: '2024-02-15' },
+      documents: [],
+    },
+    records: [
+      'Account holder, SSN, DOB and address all match the consumer.',
+      'Last payment 2024-01-12. Missed payments from the 2024-02-15 due date onward; charged off 2024-08.',
+      'Monthly statements were mailed to the Lansing address and none came back.',
+      'Reported balance and date of first delinquency match the ledger.',
+    ],
+    answer: { response: 'verify', changes: {} },
+    explain: 'The consumer gave no specific error and no documents, and your records support every reported field. Verify it as reported. You still have to review what the bureau sent; you just found nothing to change.',
+    wrong: {
+      update: 'Nothing in your records differs from what is reported.',
+      delete: 'Deleting accurate data because a consumer asks is not required, and it makes the bureau file less accurate.',
+      delete_fraud: 'Nothing suggests fraud. The identity and payment history match.',
+    },
+  },
+  {
+    id: 're-aged-dofd',
+    title: 'Collection reported with a re-aged date',
+    acdv: {
+      control: 'SBX-2606-0333', received: '2026-06-02', responseDue: '2026-07-02', code: 'S06',
+      statement: 'This debt is from 2022. The collector shows it as new so it will stay on my report longer.',
+      consumer: { name: 'Lorenzo Achterberg', address: '1207 Mesa Verde Way, Albuquerque NM 87110', ssn: 'XXX-XX-2258', dob: '1986-02-14' },
+      reported: { account: 'XXXX-9015', type: 'Collection (debt buyer)', status: 'Collection', balance: 1715, dofd: '2025-06-01' },
+      documents: ['Original creditor statement from October 2022 showing past due'],
+    },
+    records: [
+      'You bought this account on 2025-06-01 from the original creditor.',
+      'The original creditor\'s file shows the first missed payment due 2022-09-10, never brought current, charged off 2023-03.',
+      'Your system used the purchase date as the date of first delinquency.',
+    ],
+    answer: { response: 'update', changes: { dofd: '2022-09-10' } },
+    explain: 'The date of first delinquency is the start of the original delinquency, not the date you bought the debt. Report 2022-09-10. The 7-year period then runs from 180 days after that date, so the item comes off sooner.',
+    wrong: {
+      verify: 'The reported date is your purchase date, which your own records show is wrong. Reporting it re-ages the debt.',
+      delete: 'The debt is valid and still inside its reporting period once the date is fixed.',
+      delete_fraud: 'There is no fraud here.',
+    },
+  },
+];

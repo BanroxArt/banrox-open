@@ -1,0 +1,12 @@
+{
+  "name": "@banrox/fcra-clock",
+  "version": "0.1.0",
+  "description": "Compute FCRA dispute, notice, freeze, block and fraud alert deadlines with business-day and federal-holiday math.",
+  "type": "module",
+  "license": "Apache-2.0",
+  "main": "src/index.js",
+  "exports": "./src/index.js",
+  "bin": { "fcra-clock": "bin/cli.js" },
+  "engines": { "node": ">=20" },
+  "scripts": { "test": "node --test test/*.test.js" }
+}

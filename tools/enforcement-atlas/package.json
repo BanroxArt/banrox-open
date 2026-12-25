@@ -1,0 +1,12 @@
+{
+  "name": "@banrox/enforcement-atlas",
+  "version": "0.1.0",
+  "description": "Starter dataset and filters for CFPB, FTC and state AG actions on credit reporting and lending, with official sources.",
+  "type": "module",
+  "license": "Apache-2.0",
+  "main": "src/index.js",
+  "exports": "./src/index.js",
+  "bin": { "enforcement-atlas": "bin/cli.js" },
+  "engines": { "node": ">=20" },
+  "scripts": { "test": "node --test test/*.test.js" }
+}

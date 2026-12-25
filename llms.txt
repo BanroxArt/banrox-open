@@ -1,0 +1,27 @@
+# Banrox Open
+
+> Free, open-source tools for credit reporting, disputes and lending compliance: Metro 2 linting, FCRA deadlines, adverse action reasons, fair lending checks and test data. Published by Banrox Inc. under Apache-2.0. Educational tools, not legal advice.
+
+## Tools
+
+- [metro2-lint](https://banrox.github.io/banrox-open/tools/metro2-lint/demo/): Checks a lender's monthly Metro 2 file for mistakes before it goes to the credit bureaus.
+- [cpeg-lint](https://banrox.github.io/banrox-open/tools/cpeg-lint/demo/): Checks business credit files in Experian's commercial (CPEG) layout.
+- [reject-decoder](https://banrox.github.io/banrox-open/tools/reject-decoder/demo/): Explains in plain words why a bureau rejected records in a file.
+- [furnishing-diff](https://banrox.github.io/banrox-open/tools/furnishing-diff/demo/): Compares this month's file with last month's and flags changes that shouldn't happen.
+- [furnisher-readiness](https://banrox.github.io/banrox-open/tools/furnisher-readiness/demo/): Checks whether a company is ready to start reporting to the bureaus.
+- [credit-codes](https://banrox.github.io/banrox-open/tools/credit-codes/demo/): Plain-word lookup for Metro 2 codes: status, special comments, ECOA and more.
+- [eoscar-sandbox](https://banrox.github.io/banrox-open/tools/eoscar-sandbox/demo/): Practice answering a credit dispute the way it works in e-OSCAR.
+- [fcra-clock](https://banrox.github.io/banrox-open/tools/fcra-clock/demo/): Tracks FCRA deadlines, like the 30-day window to finish a dispute.
+- [dofd-timeline](https://banrox.github.io/banrox-open/tools/dofd-timeline/demo/): Works out the date of first delinquency and when a late mark must come off.
+- [adverse-action-mapper](https://banrox.github.io/banrox-open/tools/adverse-action-mapper/demo/): Turns the reasons behind a declined application into the reasons the denial notice must give.
+- [fairlens](https://banrox.github.io/banrox-open/tools/fairlens/demo/): Checks lending decisions for unfair outcomes between groups.
+- [enforcement-atlas](https://banrox.github.io/banrox-open/tools/enforcement-atlas/demo/): Index of government actions against companies for credit reporting and lending violations.
+- [credit-report-parser](https://banrox.github.io/banrox-open/tools/credit-report-parser/demo/): Reads a credit report and turns it into clean data.
+- [cashflow-features](https://banrox.github.io/banrox-open/tools/cashflow-features/demo/): Turns bank transactions into the numbers lenders use for cash-flow underwriting.
+- [shared-credit-ledger](https://banrox.github.io/banrox-open/tools/shared-credit-ledger/demo/): Tracks shared credit lines with more than one borrower and how each person gets reported.
+- [credit-fixtures](https://banrox.github.io/banrox-open/tools/credit-fixtures/demo/): Realistic synthetic sample credit files and reports for testing.
+
+## Optional
+
+- [Full documentation](https://banrox.github.io/banrox-open/llms-full.txt)
+- [Source code](https://github.com/banrox/banrox-open)

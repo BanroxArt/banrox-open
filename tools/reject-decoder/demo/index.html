@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>reject-decoder: explain credit bureau Metro 2 rejects in plain words | Banrox Open</title>
+<meta name="description" content="Free open-source tool that reads a credit bureau reject report and explains each Metro 2 reject in plain words, with the field, its positions and a fix.">
+<!-- bx:seo -->
+<link rel="canonical" href="https://banrox.github.io/banrox-open/tools/reject-decoder/demo/">
+<meta name="robots" content="index,follow">
+<meta property="og:type" content="website"><meta property="og:site_name" content="Banrox Open">
+<meta property="og:title" content="reject-decoder: explain credit bureau Metro 2 rejects in plain words | Banrox Open"><meta property="og:description" content="Free open-source tool that reads a credit bureau reject report and explains each Metro 2 reject in plain words, with the field, its positions and a fix.">
+<meta property="og:url" content="https://banrox.github.io/banrox-open/tools/reject-decoder/demo/"><meta name="twitter:card" content="summary">
+<link rel="icon" href="https://banrox.github.io/banrox-open/assets/banrox-logo-header.svg" type="image/svg+xml">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://banrox.com/#organization","name":"Banrox Inc.","url":"https://banrox.com","logo":"https://banrox.github.io/banrox-open/assets/banrox-logo-header.svg","address":{"@type":"PostalAddress","streetAddress":"40 N Altadena Dr, Ste 105","addressLocality":"Pasadena","addressRegion":"CA","postalCode":"91107","addressCountry":"US"}},{"@type":"SoftwareApplication","@id":"https://banrox.github.io/banrox-open/tools/reject-decoder/demo/#app","name":"reject-decoder","description":"Free open-source tool that reads a credit bureau reject report and explains each Metro 2 reject in plain words, with the field, its positions and a fix.","url":"https://banrox.github.io/banrox-open/tools/reject-decoder/demo/","applicationCategory":"DeveloperApplication","operatingSystem":"Any (Node.js 20+, modern browser)","isAccessibleForFree":true,"license":"https://www.apache.org/licenses/LICENSE-2.0","dateModified":"2026-12-24","publisher":{"@id":"https://banrox.com/#organization"},"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"sameAs":"https://github.com/banrox/banrox-open/tree/main/tools/reject-decoder"},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Banrox Open","item":"https://banrox.github.io/banrox-open/"},{"@type":"ListItem","position":2,"name":"reject-decoder","item":"https://banrox.github.io/banrox-open/tools/reject-decoder/demo/"}]},{"@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Why did the credit bureau reject records in my Metro 2 file?","acceptedAnswer":{"@type":"Answer","text":"Most rejects come from a field that is missing, holds a value the bureau does not accept, or conflicts with another field, such as a delinquent status with no Date of First Delinquency, or a paid account that still shows a balance."}},{"@type":"Question","name":"Does it know each bureau's numeric reject codes?","acceptedAnswer":{"@type":"Answer","text":"No. Those code lists are bureau-specific and not public. The decoder reads the message text, so a line with only a number is marked as not recognized. Look those up in the code list your bureau provides."}},{"@type":"Question","name":"What happens to rejected records?","acceptedAnswer":{"@type":"Answer","text":"A rejected record is not loaded, so the account is not updated on the consumer's file for that cycle. Fix the data and send it in the next file."}},{"@type":"Question","name":"Should I also run metro2-lint?","acceptedAnswer":{"@type":"Answer","text":"Yes. metro2-lint in Banrox Open checks the file before you send it, which catches many of these problems before the bureau sees them."}}]}]}</script>
+<!-- /bx:seo -->
+<link rel="stylesheet" href="../../../assets/banrox.css">
+<style>
+  .bx-row{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+  .bx-upload{position:relative;display:inline-flex;align-items:center;font:600 14px var(--font);color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:12px 18px;cursor:pointer;margin:0}
+  .bx-upload:focus-within{outline:2px solid var(--brand-bright);outline-offset:2px}
+  .bx-upload input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%}
+  button:active,.bx-upload:active{transform:translateY(1px)}
+  button.bx-ghost:hover,.bx-upload:hover{color:var(--ink);border-color:var(--subtle)}
+  article>section{margin-top:44px}
+  h3{font-size:16px;margin:20px 0 4px}
+  article p,article li{color:var(--muted);max-width:68ch}
+  article ul{padding-left:20px}
+  .bx-stats{display:flex;flex-wrap:wrap;gap:8px 20px;margin:16px 0 12px;font-weight:600}
+  .bx-scroll{overflow-x:auto;border:1px solid var(--line);border-radius:10px}
+  .bx-scroll th,.bx-scroll td{white-space:nowrap}
+  .bx-scroll td.msg{white-space:normal;min-width:240px}
+  .bx-raw{display:block;color:var(--subtle);margin-top:4px;font-size:12px}
+  .bx-empty{color:var(--subtle);margin:16px 0 0}
+  @media (max-width:640px){.bx-wrap{padding:20px 16px 48px}.bx-top{margin-bottom:28px}table{font-size:13px}}
+</style>
+</head>
+<body>
+<div class="bx-wrap">
+  <header class="bx-top"><a class="bx-home" href="../../../"><img src="../../../assets/banrox-logo-header.svg" alt="Banrox" width="112" height="24"><span class="bx-name">Open</span></a><span class="bx-tag">reject-decoder</span></header>
+  <main>
+  <article>
+    <h1>reject-<em>decoder</em></h1>
+    <p class="bx-lede">reject-decoder is a free, open-source tool that reads a credit bureau's reject report for a Metro 2 file and explains each rejected record in plain words, with the field involved and how to fix it.</p>
+
+    <section aria-labelledby="does">
+      <h2 id="does">What it does</h2>
+      <ul>
+        <li>Reads a reject report as plain text or CSV, one reject per line. Blank lines, # comments and a CSV header row are skipped.</li>
+        <li>Pulls out the record number and account number when the line includes them.</li>
+        <li>Matches the bureau's message to the Metro 2 field or rule it is about, from record length and trailer totals to DOFD, balances, codes, names, SSN and address, and gives that field's Base Segment positions.</li>
+        <li>Says in plain words what went wrong (missing, invalid, conflicting with another field, or out of order) and how to fix it.</li>
+        <li>Counts rejects by topic so you can see which problem affects the most records.</li>
+        <li>Marks a line as not recognized, rather than guessing, when the message is only a bureau-specific number.</li>
+      </ul>
+    </section>
+
+    <section aria-labelledby="try">
+      <h2 id="try">Decode a reject report</h2>
+      <div class="bx-card">
+        <label for="input">Reject report (one reject per line)</label>
+        <textarea id="input" spellcheck="false" autocomplete="off" aria-describedby="input-help"></textarea>
+        <p id="input-help" class="bx-empty" style="margin-top:8px">The report is decoded in your browser and is not uploaded anywhere. Remove consumer names and SSNs before pasting.</p>
+        <div class="bx-row">
+          <button type="button" id="run">Decode</button>
+          <button type="button" class="bx-ghost" id="sample">Load sample</button>
+          <label class="bx-upload">Upload file<input type="file" id="file" accept=".txt,.csv,text/plain,text/csv"></label>
+        </div>
+      </div>
+      <div id="results" aria-live="polite"><p class="bx-empty">Paste a report, upload one, or load the sample to see results.</p></div>
+    </section>
+
+    <section aria-labelledby="use">
+      <h2 id="use">How to use it</h2>
+      <p>From the command line (Node 20 or later). Exit code is 1 when the report lists any rejects.</p>
+      <pre><code>node tools/reject-decoder/bin/cli.js rejects-october.txt
+node tools/reject-decoder/bin/cli.js rejects-october.csv --json</code></pre>
+      <p>As a library:</p>
+      <pre><code>import { decode, decodeOne } from '@banrox/reject-decoder';
+
+decodeOne('REC 000002 ERR DATE OF FIRST DELINQUENCY REQUIRED');
+// { record: 2, topic: 'dofd', field: 'Date of First Delinquency', positions: '190-197', explanation, fix, ... }
+const report = decode(reportText); // { rejects, recognised, unknown, byTopic, items }</code></pre>
+    </section>
+
+    <section aria-labelledby="faq">
+      <h2 id="faq">Frequently asked questions</h2>
+      <h3>Why did the credit bureau reject records in my Metro 2 file?</h3>
+      <p>Most rejects come from a field that is missing, holds a value the bureau does not accept, or conflicts with another field, such as a delinquent status with no Date of First Delinquency, or a paid account that still shows a balance.</p>
+      <h3>Does it know each bureau's numeric reject codes?</h3>
+      <p>No. Those code lists are bureau-specific and not public. The decoder reads the message text, so a line with only a number is marked as not recognized. Look those up in the code list your bureau provides.</p>
+      <h3>What happens to rejected records?</h3>
+      <p>A rejected record is not loaded, so the account is not updated on the consumer's file for that cycle. Fix the data and send it in the next file.</p>
+      <h3>Should I also run metro2-lint?</h3>
+      <p>Yes. metro2-lint in Banrox Open checks the file before you send it, which catches many of these problems before the bureau sees them.</p>
+    </section>
+
+    <section aria-labelledby="sources">
+      <h2 id="sources">Sources</h2>
+      <ul>
+        <li><a href="https://www.cdiaonline.org/resources/furnishers-of-data-overview/">CDIA: Metro 2 format and CRRG overview for data furnishers</a></li>
+        <li><a href="https://www.law.cornell.edu/uscode/text/15/1681s-2">15 U.S.C. 1681s-2, responsibilities of furnishers of information</a></li>
+        <li><a href="https://www.ecfr.gov/current/title-12/chapter-X/part-1022/subpart-E">12 CFR Part 1022, Subpart E (Regulation V), duties of furnishers</a></li>
+        <li><a href="https://www.consumerfinance.gov/compliance/compliance-resources/other-applicable-requirements/fair-credit-reporting-act/">CFPB credit reporting requirements (FCRA)</a></li>
+      </ul>
+      <p>Last updated <time datetime="2026-12-24">24 December 2026</time>.</p>
+    </section>
+  </article>
+  </main>
+  <footer class="bx-foot">Banrox Open · Apache-2.0 · Educational tool, not legal advice. Banrox is not a consumer reporting agency.</footer>
+</div>
+<script type="module">
+  import { decode, SAMPLE_REPORT } from '../src/index.js';
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+
+  function run() {
+    const text = $('input').value;
+    if (!text.trim()) { $('results').innerHTML = '<p class="bx-empty">Nothing to decode yet. Paste a report or load the sample.</p>'; return; }
+    const r = decode(text);
+    const rows = r.items.map((x) => `<tr><td>${x.line}</td><td>${x.record ?? ''}</td><td>${esc(x.account)}</td>
+      <td class="${x.topic === 'unknown' ? 'bx-warn' : ''}">${x.topic === 'unknown' ? 'Not recognized' : esc(x.field)}${x.positions ? `<span class="bx-raw">Positions ${esc(x.positions)}</span>` : ''}</td>
+      <td class="msg">${esc(x.explanation)}<span class="bx-raw">Bureau said: ${esc(x.raw)}</span></td><td class="msg">${esc(x.fix)}</td></tr>`).join('');
+    $('results').innerHTML = `
+      <p class="bx-stats"><span>${r.rejects} rejects</span><span class="bx-ok">${r.recognised} explained</span><span class="bx-warn">${r.unknown} not recognized</span></p>
+      ${r.rejects ? `<div class="bx-scroll" role="region" aria-label="Decoded rejects" tabindex="0"><table>
+        <caption class="bx-empty" style="text-align:left;padding:8px 10px;margin:0">Rejects explained</caption>
+        <thead><tr><th scope="col">Line</th><th scope="col">Record</th><th scope="col">Account</th><th scope="col">Field</th><th scope="col">What it means</th><th scope="col">How to fix</th></tr></thead>
+        <tbody>${rows}</tbody></table></div>` : '<p class="bx-ok">No rejects found in this report.</p>'}`;
+  }
+  $('run').addEventListener('click', run);
+  $('sample').addEventListener('click', () => { $('input').value = SAMPLE_REPORT; run(); });
+  $('file').addEventListener('change', async (e) => { const f = e.target.files[0]; if (f) { $('input').value = await f.text(); run(); } });
+</script>
+</body>
+</html>

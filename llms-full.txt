@@ -1,0 +1,1323 @@
+# metro2-lint
+
+**What it is for:** catching mistakes in a lender's monthly Metro 2 credit reporting file before the file goes to the credit bureaus, so records are not rejected and consumers are not reported wrongly.
+
+**What it does:** reads a Metro 2 file in the 426-character format, checks the header, every Base Segment and the trailer, and lists each problem with the line number, the field, its character positions and a plain explanation. It exits with code 1 when it finds errors, so you can use it as a gate in a reporting job.
+
+Demo: [demo/index.html](demo/index.html) (serve the repo root with any static file server, for example `python -m http.server`, then open `/tools/metro2-lint/demo/`).
+
+## Install
+
+```sh
+git clone https://github.com/banrox/banrox-open.git && cd banrox-open
+node tools/metro2-lint/bin/cli.js file.m2     # one-off CLI run
+```
+
+Node 20 or later. No dependencies.
+
+## Usage
+
+### CLI
+
+```sh
+metro2-lint october.m2             # human-readable list
+metro2-lint october.m2 --json      # JSON result
+cat october.m2 | metro2-lint       # read from stdin
+```
+
+Exit codes: `0` no errors (warnings allowed), `1` errors found, `2` the file could not be read.
+
+### Library
+
+```js
+import { lint, buildRecord, buildFile } from '@banrox/metro2-lint';
+
+const result = lint(fileText);
+// {
+//   records: 4, errors: 3, warnings: 1,
+//   issues: [{ line: 3, severity: 'error', code: 'DOFD_REQUIRED',
+//              field: 'Date of First Delinquency', positions: '190-197', message: '...' }]
+// }
+```
+
+Other exports:
+
+- `FIELDS`: the Base Segment field map (`start`, `end`, `len`, `type`, `label` for each field).
+- `field(line, key)`: read one field from a record.
+- `parseDate('MMDDYYYY')`: `null` for zero-filled, `NaN` for an invalid date, otherwise a `YYYYMMDD` number.
+- `buildRecord(values)` and `buildFile(records)`: build synthetic test files. Numeric fields are zero-filled, text fields space-filled.
+- `sampleFile()`: a small synthetic file with deliberate mistakes.
+
+## Checks
+
+| Code | Severity | Rule |
+|---|---|---|
+| `EMPTY_FILE` | error | The file has no records. |
+| `NO_HEADER`, `NO_TRAILER`, `HEADER_POSITION`, `TRAILER_POSITION` | error | Header first (`HEADER` in 5-10), trailer last (`TRAILER` in 5-11). |
+| `HEADER_DATE` | error | Header Activity Date (48-55) and Date Created (56-63) are valid dates. |
+| `TRAILER_COUNT` | error | Trailer Total Base Records (12-20) equals the number of base records. |
+| `RECORD_LENGTH`, `RDW_INVALID`, `RDW_MISMATCH` | error | Record is at least 426 characters and the RDW (1-4) equals its length. |
+| `NOT_NUMERIC` | error | Numeric fields contain digits only. |
+| `INVALID_DATE` | error | Dates are real MMDDYYYY dates (zero-filled means not reported). |
+| `REQUIRED` | error | Identification Number, account number, Date Opened, Date of Account Information, surname, first name, address line 1 and city are present. |
+| `DATE_AFTER_DAI` | error | Date Opened, DOFD, Date Closed and Date of Last Payment are not after the Date of Account Information. |
+| `DOFD_BEFORE_OPEN` | error | DOFD is not before Date Opened. |
+| `DOFD_REQUIRED` | error | DOFD is reported for Account Status 71, 78, 80, 82, 83, 84, 88, 89, 93, 94, 95, 96, 97. |
+| `DOFD_CHECK` | warning | Status 61-65 without DOFD: needed if the account was delinquent before it was paid. |
+| `DOFD_ON_CURRENT` | warning | Status 11 with a DOFD. |
+| `PAST_DUE_REQUIRED`, `PAST_DUE_NOT_ALLOWED` | error | Amount Past Due is above zero for 71-84 and zero for 11, 13, 61-65. |
+| `BALANCE_NOT_ZERO` | error | Current Balance is zero for 13 and 61-65. |
+| `PAYMENT_RATING_REQUIRED` | error | Payment Rating (126) is present for 05, 13, 65, 88, 89, 94, 95. |
+| `PAYMENT_RATING_UNEXPECTED` | warning | Payment Rating reported with any other status. |
+| `CHARGE_OFF_AMOUNT_REQUIRED` | error | Original Charge-off Amount is above zero for 64 and 97. |
+| `TERMS_DURATION` | error | `REV` for Portfolio Type R, `LOC` for C, a 3-digit payment count for I and M. |
+| `CREDIT_LIMIT` | warning | Revolving and line of credit accounts with a zero Credit Limit. |
+| `INVALID_CODE` | error | Account Status, Portfolio Type, Payment History Profile characters, Terms Frequency, Compliance Condition, Interest Type, ECOA, Generation, Address Indicator, Residence Code, state. |
+| `UNKNOWN_CODE` | warning | Account Type, Special Comment and Consumer Information Indicator codes not in this tool's list. |
+| `INVALID_ZIP` | error | Zip is 5 or 9 digits. |
+| `DUPLICATE_ACCOUNT` | error | The same Identification Number and account number appear twice. |
+| `SSN_MISSING`, `SSN_NOT_ISSUED`, `DOB_MISSING` | warning | SSN zero-filled or in a never-issued range (000, 666, 9xx, group 00, serial 0000); date of birth zero-filled. |
+| `PROCESSING_INDICATOR` | error | Processing Indicator (5) is `1`. |
+
+Status codes with DA or DF (delete requests) are checked for format only, not for the status cross-field rules.
+
+## Limits
+
+- Character format only. The packed (366-byte) format is not supported.
+- Appended segments (J1, J2, K1-K4, L1, N1) are not checked. A record with segments is accepted when its RDW matches its length.
+- Header and trailer: only the fields listed above are checked. Their positions should be **verified against the current CRRG**.
+- Code lists for Account Type, Special Comment and Consumer Information Indicator cover common codes only, so unknown codes are warnings. **Verify against the current CRRG**, which changes from year to year.
+- Rules that depend on history (for example, whether an account was delinquent before it was paid) cannot be checked from one month's file, so they are warnings.
+- Bureaus run their own edits. A clean result here does not mean a bureau will accept the file.
+
+## Disclaimer
+
+Educational tool, not legal advice. Banrox is not a consumer reporting agency. Field positions and codes follow the public CDIA Metro 2 format as best we know it; the Credit Reporting Resource Guide published by CDIA is the authority. All sample data in this package is synthetic. The sample SSNs start with 666, which is never issued.
+
+Apache-2.0.
+
+
+---
+
+# cpeg-lint
+
+**What it is for:** catching mistakes in a business credit (trade) file before a supplier or lender sends it to Experian's commercial bureau, so business accounts are matched to the right company and reported correctly.
+
+**What it does:** reads a fixed-length trade file (header, detail records, trailer), checks lengths, dates, amounts, aging buckets, tax IDs, codes and trailer totals, and lists each problem with the line number, field, character positions and a plain explanation. It exits with code 1 when it finds errors.
+
+Demo: [demo/index.html](demo/index.html) (serve the repo root with any static file server, for example `python -m http.server`, then open `/tools/cpeg-lint/demo/`).
+
+## Important: the layout
+
+Experian gives its commercial data reporting specification to data furnishers directly; it is not public. The field positions in `LAYOUT` (in `src/index.js`) are this tool's **working layout, not Experian's official positions. Verify every position, record type and status code against the specification Experian gives you**, and pass your own layout to `lint()` where it differs.
+
+Built-in layout, 300 characters per record:
+
+| Record | Positions |
+|---|---|
+| Header `H` | 1 type, 2-8 subscriber code, 9-58 reporter name, 59-66 file date (MMDDYYYY) |
+| Detail `D` | 1 type, 2-8 subscriber code, 9-28 account number, 29-78 business name, 79-118 address, 119-143 city, 144-145 state, 146-154 zip, 155-164 phone, 165-173 EIN, 174-181 date opened, 182-189 date of last sale, 190-197 date reported, 198-206 credit limit, 207-215 total balance, 216-224 current, 225-233 1-30 days, 234-242 31-60, 243-251 61-90, 252-260 91+, 261-270 terms, 271 status (O open, C closed, X charged off, P placed for collection), 272-300 filler |
+| Trailer `T` | 1 type, 2-10 detail record count, 11-22 total balance of all detail records |
+
+Amounts are whole dollars, zero-filled, unsigned.
+
+## Install
+
+```sh
+git clone https://github.com/banrox/banrox-open.git && cd banrox-open
+node tools/cpeg-lint/bin/cli.js trades.dat
+```
+
+Node 20 or later. No dependencies.
+
+## Usage
+
+### CLI
+
+```sh
+cpeg-lint trades.dat            # human-readable list
+cpeg-lint trades.dat --json     # JSON result
+cat trades.dat | cpeg-lint      # read from stdin
+```
+
+Exit codes: `0` no errors, `1` errors found, `2` the file could not be read.
+
+### Library
+
+```js
+import { lint, LAYOUT, buildRecord, buildFile } from '@banrox/cpeg-lint';
+
+const result = lint(fileText);                                  // built-in layout
+const custom = lint(fileText, { ...LAYOUT, recordLength: 320 }); // your own layout
+// { records, errors, warnings, issues: [{ line, severity, code, field, positions, message }] }
+```
+
+`buildRecord(kind, values, layout?)` and `buildFile(details, options?, layout?)` build synthetic test files. `sampleFile()` returns a small synthetic file with deliberate mistakes.
+
+## Checks
+
+| Code | Severity | Rule |
+|---|---|---|
+| `EMPTY_FILE` | error | No records. |
+| `NO_HEADER`, `NO_TRAILER`, `HEADER_POSITION`, `TRAILER_POSITION` | error | Header first, trailer last. |
+| `RECORD_LENGTH` | error | Every record is `recordLength` characters. |
+| `RECORD_TYPE` | error | Record type is a header, detail or trailer code. |
+| `TRAILER_COUNT`, `TRAILER_BALANCE` | error | Trailer count and balance total match the detail records. |
+| `NOT_NUMERIC` | error | Numeric fields contain digits only. |
+| `INVALID_DATE` | error | Dates are real MMDDYYYY dates. |
+| `REQUIRED` | error | Subscriber code, account number, business name, address, city and Date Reported are present. |
+| `DATE_AFTER_REPORTED`, `SALE_BEFORE_OPEN` | error | Date order is possible. |
+| `AGING_MISMATCH` | error | Aging buckets add up to Total Balance. |
+| `TAX_ID_PREFIX` | error | EIN prefix is not one the IRS has never issued (00, 07-09, 17-19, 28, 29, 49, 69, 70, 78, 79, 89, 96, 97). |
+| `TAX_ID_MISSING` | warning | EIN zero-filled. |
+| `INVALID_CODE`, `INVALID_ZIP` | error | Account status, state and zip are valid. |
+| `DUPLICATE_ACCOUNT` | error | An account number appears twice. |
+| `DATE_OPENED_MISSING`, `OVER_LIMIT`, `TERMS_MISSING` | warning | Date opened blank, balance over limit, terms blank. |
+| `CLOSED_WITH_BALANCE`, `DEROGATORY_ZERO_BALANCE`, `STALE_OPEN` | warning | Status does not fit the balance or activity. |
+
+## Limits
+
+- Field positions, record types and status codes are a working layout (see above). Verify them against Experian's specification.
+- Amounts are unsigned whole dollars. Credit balances (negative amounts) and cents are not supported.
+- One subscriber per file is assumed for the trailer totals.
+- The EIN prefix list is from the IRS page linked in the demo. **Verify it against the current IRS list.**
+- A clean result does not mean the bureau will accept the file.
+
+## Disclaimer
+
+Educational tool, not legal advice. Banrox is not a consumer reporting agency. All sample data is synthetic: business names end in TEST and tax IDs are made up.
+
+Apache-2.0.
+
+
+---
+
+# reject-decoder
+
+**What it is for:** understanding why a credit bureau rejected records in a Metro 2 file, without reading the full Credit Reporting Resource Guide each time.
+
+**What it does:** reads a reject report (plain text or CSV, one reject per line), matches each bureau message to the Metro 2 field or rule it is about, and explains in plain words what went wrong, which Base Segment positions hold the field, and how to fix it. It also pulls out record and account numbers and counts rejects by topic.
+
+Demo: [demo/index.html](demo/index.html) (serve the repo root with any static file server, for example `python -m http.server`, then open `/tools/reject-decoder/demo/`).
+
+## Install
+
+```sh
+git clone https://github.com/banrox/banrox-open.git && cd banrox-open
+node tools/reject-decoder/bin/cli.js rejects.txt
+```
+
+Node 20 or later. No dependencies.
+
+## Usage
+
+### CLI
+
+```sh
+reject-decoder rejects.txt             # plain explanations
+reject-decoder rejects.csv --json      # JSON result
+cat rejects.txt | reject-decoder       # read from stdin
+```
+
+Exit codes: `0` no rejects in the report, `1` the report lists rejects, `2` the file could not be read.
+
+### Library
+
+```js
+import { decode, decodeOne, TOPICS } from '@banrox/reject-decoder';
+
+decodeOne('REC 000002 ACCT TEST000002 ERR DATE OF FIRST DELINQUENCY REQUIRED');
+// { record: 2, account: 'TEST000002', topic: 'dofd', field: 'Date of First Delinquency',
+//   positions: '190-197', explanation: '...', fix: '...', raw: '...' }
+
+decode(reportText);
+// { rejects, recognised, unknown, byTopic: { dofd: 3, ssn: 1 }, items: [...] }
+```
+
+## Input
+
+- One reject per line. Blank lines and lines starting with `#` are skipped.
+- A first line that looks like a CSV header (comma-separated words including "message", "reason", "description" or "error") is skipped.
+- Record numbers are read from `line`, `record`, `rec` or `seq` followed by a number. Account numbers are read from `account` or `acct` followed by a token that contains a digit.
+
+## Topics covered
+
+Record length (RDW), header, trailer totals, Identification Number, Date of First Delinquency, Date of Account Information, Date Opened, Date Closed, Date of Last Payment, Original Charge-off Amount, Amount Past Due, Current Balance, Credit Limit and Highest Credit, Payment Rating, Payment History Profile, Account Status, Portfolio Type, Account Type, Terms Duration and Frequency, payment amounts, Special Comment, Compliance Condition Code (disputes), SSN, date of birth, ECOA Code, Consumer Information Indicator (bankruptcy), name, address, account number and duplicates, plus generic "invalid date" and "not numeric" messages.
+
+Each explanation adds the kind of problem when the message says it: missing or blank, not an accepted value, conflicting with another field, or out of order.
+
+## Limits
+
+- Bureau numeric reject and error codes are bureau-specific and not public. Lines with only a code are marked "not recognized". Look them up in your bureau's code list.
+- Matching is by keywords in the message. An unusual wording can match the wrong topic or none; the raw message is always shown next to the explanation.
+- Positions are for the 426-character Base Segment. Appended segments (J1, J2, K1-K4, L1, N1) are not covered. **Verify positions and rules against the current CRRG.**
+
+## Disclaimer
+
+Educational tool, not legal advice. Banrox is not a consumer reporting agency. The sample report is synthetic.
+
+Apache-2.0.
+
+
+---
+
+# furnishing-diff
+
+**What it is for:** catching reporting mistakes before a Metro 2 file goes to the credit bureaus. Some fields must never change from one month to the next, and some changes can only happen in a certain order. When they break, consumers get wrong reports and the furnisher has an FCRA problem.
+
+**What it does:** compares last month's Metro 2 file with this month's, account by account, and lists every change that should not happen, with a severity and a plain explanation.
+
+Demo: [`demo/index.html`](demo/index.html) (open it through a local web server from the repo root, for example `npx serve .` or `python -m http.server`, then go to `/tools/furnishing-diff/demo/`).
+
+## Install
+
+Plain Node 20 or later, no dependencies. From the repo root:
+
+```sh
+node tools/furnishing-diff/bin/cli.js november.txt december.txt
+```
+
+or as a workspace package: `@banrox/furnishing-diff` (command `furnishing-diff`).
+
+## Usage
+
+```sh
+furnishing-diff <last-month-file> <this-month-file> [--json] [--min-severity high|medium|low|info]
+```
+
+The exit code is 1 when there is any high-severity finding, so the command can block a submission in a pipeline. Exit code 2 means bad arguments or an unreadable file.
+
+```js
+import { diffMetro2, parseMetro2 } from '@banrox/furnishing-diff';
+
+const result = diffMetro2(lastMonthText, thisMonthText); // text, or the output of parseMetro2
+result.counts;   // { high, medium, low, info }
+result.findings; // [{ severity, rule, account, name, field, before, after, message }]
+result.parseErrors; // { previous: [...], current: [...] }
+```
+
+Need test files? `tools/credit-fixtures` makes a matching pair:
+
+```sh
+node tools/credit-fixtures/bin/cli.js metro2 --seed 7 --count 500 > nov.txt
+node tools/credit-fixtures/bin/cli.js metro2 --seed 7 --count 500 --month 2 > dec.txt
+```
+
+## What it checks
+
+Accounts are matched on Identification Number plus Consumer Account Number.
+
+| Rule | Severity | What it means |
+|---|---|---|
+| `DOFD_CHANGED` | high | Date of first delinquency moved while both months have one (re-aging risk, FCRA 623(a)(5)) |
+| `DOFD_REMOVED` | high | DOFD dropped while the status still needs one |
+| `DOFD_MISSING` | high | A delinquent, collection, charge-off or paid-derogatory status has no DOFD |
+| `DATE_OPENED_CHANGED` | high | Date opened is fixed for the life of the account |
+| `STATUS_SKIPPED_BUCKETS` | high | Delinquency aged more than one bucket in one cycle (for example 11 to 80) |
+| `STATUS_REOPENED` | high | A paid or closed status (13, 61-65) came back as current, late, collection or charge-off |
+| `BALANCE_ROSE_ON_CLOSED` | high | Balance went up on an account that was closed or paid |
+| `PAID_WITH_BALANCE` | high | Status 13 or 61-65 reported with a balance above zero |
+| `DUPLICATE_ACCOUNT` | high | The same account appears twice in one file |
+| `EARLY_CHARGE_OFF` | medium | Charged off before 120 days past due (normal after bankruptcy or death, otherwise check) |
+| `CHARGE_OFF_REVERSED` | medium | A charged-off account is reported as current or late again |
+| `BALANCE_ROSE_AFTER_CHARGE_OFF` | medium | Charged-off balance increased |
+| `CHARGE_OFF_AMOUNT_CHANGED` | medium | Original charge-off amount changed |
+| `HISTORY_REWRITTEN` | medium | Payment History Profile did not shift by exactly one month |
+| `ACCOUNT_TYPE_CHANGED` | medium | Portfolio type or account type changed |
+| `DATE_CLOSED_REMOVED` / `DATE_CLOSED_CHANGED` | medium | Close date was removed or moved |
+| `ACTIVITY_DATE_BACKWARD` | medium | Date of account information is earlier than last month |
+| `CURRENT_WITH_PAST_DUE` | medium | Status 11 with an amount past due |
+| `REPORTED_AFTER_DELETE` | medium | Account sent as DA or DF last month and reported again |
+| `SSN_CHANGED` | medium | SSN changed on an existing account (output shows the last four digits only) |
+| `ACCOUNT_MISSING` | medium | Account was in last month's file and is gone, without a DA or DF |
+| `ACCOUNT_RENUMBERED` | medium | A missing account matches a new one on SSN, date opened and account type; number changes should use the L1 segment |
+| `DOB_CHANGED` | low | Date of birth changed |
+| `NEW_ACCOUNT` | info | Account is new this month |
+
+The parser also reports fields that are not numeric or not valid MMDDYYYY dates, and lines too short to be a Base Segment.
+
+## Format notes and limits
+
+- Reads the 426-byte Base Segment in **character format**, one record per line (CRLF or LF), or one long line with no breaks. Lines with stripped trailing blanks are padded back. Packed format is not supported.
+- Header (`HEADER` at positions 5-10) and trailer (`TRAILER` at 5-11) are recognized. Only the header's Activity Date (48-55) and Reporter Name (80-119) are read; verify against the current CRRG.
+- Segments appended after the base (J1, J2, K1-K4, L1, N1) are ignored, so co-borrower and account-number-change segments are not checked.
+- Field positions follow the public description of the CDIA Metro 2 Format as best known. **Verify every position and code against the current CRRG**, which CDIA licenses to furnishers.
+- Which statuses require a DOFD, and how DOFD should be reported when an account is brought current, are set in the CRRG and can change. The list here is a reasonable reading; verify against the current CRRG.
+- A finding is a prompt to check, not proof of an error. Several have legitimate causes.
+- Large files are fine in Node; the browser demo holds both files in memory.
+
+## Disclaimer
+
+Educational tool, not legal advice. Banrox is not a consumer reporting agency. Use synthetic or properly secured data; Metro 2 files contain sensitive personal information. Apache-2.0.
+
+
+---
+
+# furnisher-readiness
+
+**What it is for:** helping a lender or servicer see what is still missing before it starts reporting accounts to the credit bureaus, and in what order to fix it.
+
+**What it does:** walks through a 30-item checklist covering Metro 2 data, bureau onboarding, Regulation V policies, FCRA section 623 duties, dispute handling and monitoring. It turns the answers into a 0 to 100 score, a readiness level, a list of blockers and the remaining gaps, most important first.
+
+Demo: [`demo/index.html`](demo/index.html) (serve the repo root locally, then open `/tools/furnisher-readiness/demo/`).
+
+## Install
+
+Plain Node 20 or later, no dependencies. Workspace package `@banrox/furnisher-readiness`, command `furnisher-readiness`.
+
+## Usage
+
+```sh
+node tools/furnisher-readiness/bin/cli.js --template > answers.json   # fill each item: yes, partial, no or na
+node tools/furnisher-readiness/bin/cli.js answers.json
+node tools/furnisher-readiness/bin/cli.js answers.json --json
+```
+
+The exit code is 0 only when the result is "Ready to report", 1 otherwise, and 2 for a bad or unreadable file.
+
+```js
+import { score, SECTIONS, template } from '@banrox/furnisher-readiness';
+
+const r = score({ 'metro2-format': 'yes', 'dofd-logic': 'partial', eoscar: 'no' });
+r.score;    // 0-100
+r.level;    // 'ready' | 'nearly-ready' | 'not-ready'
+r.blockers; // critical items answered no or left blank
+r.gaps;     // everything not yet "yes", critical first, then by weight
+```
+
+## How the score works
+
+- Each item has a weight: 3 core, 2 important, 1 helpful.
+- "Yes" earns the full weight, "partial" half, "no" nothing. **Unanswered counts as no**, so the score is never flattering.
+- "N/A" removes the item from the total.
+- Score = earned weight / available weight, rounded.
+- Level: **Ready** at 85 or more with no critical gaps; **Nearly ready** at 65 or more; **Not ready** below 65, or whenever a critical item is "no" or blank. A critical item at "partial" caps the level at Nearly ready.
+
+## What's covered
+
+| Section | Items |
+|---|---|
+| Data and Metro 2 format | file production, field mapping, DOFD logic (FCRA 623(a)(5)), monthly reporting of all accounts, pre-submission checks, identity data, ECOA codes, secure transmission (16 CFR 314) |
+| Bureau onboarding | furnisher agreements, accepted test files, e-OSCAR registration |
+| Policies and oversight | written accuracy and integrity policies (12 CFR 1022.42(a)), Appendix E guidelines (1022.42(b)), periodic review (1022.42(c)), training, vendor oversight |
+| FCRA furnisher duties | 623(a)(1) no known errors, (a)(2) corrections, (a)(3) disputed flag (XB), (a)(4) closed at consumer request (XA), (a)(7) negative information notice, (a)(6) identity theft |
+| Dispute handling | bureau disputes within the 611 deadline (623(b)), direct disputes (12 CFR 1022.43), frivolous notices within 5 business days (1022.43(f)), sending corrections to every bureau (623(b)(1)(D)), records |
+| Monitoring and audit | sample audits, complaint tracking, bureau reject reports |
+
+The item list and weights live in `src/index.js` (`SECTIONS`) and are easy to adjust.
+
+## Limits
+
+- The checklist is a planning aid. It does not check your files or policies; it records what you tell it.
+- Weights and critical flags are judgment calls, not regulatory categories.
+- Compliance Condition Codes XA and XB follow the public Metro 2 description; verify against the current CRRG.
+- State laws (for example on medical debt or specific consumer notices), bureau-specific contract terms and CFPB or prudential examiner expectations are not covered.
+
+## Disclaimer
+
+Educational tool, not legal advice. Confirm your program with counsel and with each bureau. Banrox is not a consumer reporting agency. Apache-2.0.
+
+
+---
+
+# credit-codes
+
+**What it is for:** reading a Metro 2 credit reporting record, a bureau reject or a credit report and understanding what each code means without searching the Credit Reporting Resource Guide.
+
+**What it does:** looks up Metro 2 codes by code or by words and returns the plain-word meaning, the field the code belongs to and the field's positions in the 426-character Base Segment. It works as a CLI, a library and an in-browser demo.
+
+Demo: [demo/index.html](demo/index.html) (serve the repo root with any static file server, for example `python -m http.server`, then open `/tools/credit-codes/demo/`).
+
+## Install
+
+```sh
+git clone https://github.com/banrox/banrox-open.git && cd banrox-open
+node tools/credit-codes/bin/cli.js 97
+```
+
+Node 20 or later. No dependencies.
+
+## Usage
+
+### CLI
+
+```sh
+credit-codes 97 XB                    # exact codes, every category
+credit-codes "chapter 13 dismissed"   # word search
+credit-codes M --category portfolioType
+credit-codes --category ecoa          # list a whole category
+credit-codes --list                   # list categories
+credit-codes --file codes.txt         # one query per line; also reads piped stdin
+credit-codes 97 --json
+```
+
+Exit codes: `0` every query matched, `1` at least one query matched nothing, `2` bad usage, unknown category or unreadable file.
+
+### Library
+
+```js
+import { lookup, listCategory, CATEGORIES } from '@banrox/credit-codes';
+
+lookup('97');
+// [{ category: 'accountStatus', title: 'Account Status', positions: '124-125',
+//    code: '97', meaning: 'Unpaid balance reported as a loss (charge-off).' }]
+
+lookup('M', 'portfolioType');   // limit to one category
+lookup('charge-off');           // every word must appear in the meaning or field name
+listCategory('ecoa');           // all codes in a category
+```
+
+An exact code match wins over word search. Codes keep leading zeros (`00` and `0` are different).
+
+## Codes covered
+
+| Category key | Field | Positions | List |
+|---|---|---|---|
+| `accountStatus` | Account Status | 124-125 | full |
+| `paymentRating` | Payment Rating | 126 | full |
+| `paymentHistory` | Payment History Profile | 127-150 | full |
+| `portfolioType` | Portfolio Type | 73 | full |
+| `accountType` | Account Type | 74-75 | partial (common codes) |
+| `specialComment` | Special Comment | 151-152 | partial (common codes) |
+| `complianceCondition` | Compliance Condition Code | 153-154 | full |
+| `ecoa` | ECOA Code | 325 | full |
+| `consumerInfoIndicator` | Consumer Information Indicator | 326-327 | partial (bankruptcy codes A-Q) |
+| `termsFrequency` | Terms Frequency | 105 | full |
+| `interestType` | Interest Type Indicator | 214 | full |
+| `addressIndicator` | Address Indicator | 425 | partial |
+| `residenceCode` | Residence Code | 426 | full |
+| `generationCode` | Generation Code | 297 | full |
+
+## Limits
+
+- Partial lists are marked above and with `complete: false` in `CATEGORIES`. Codes not listed may still be valid.
+- Meanings are short plain-word summaries, not the CRRG's full usage rules.
+- Codes are added and retired over time. **Verify against the current CRRG**, especially Account Type, Special Comment and Consumer Information Indicator codes.
+- Appended segment codes (J1, J2, K1-K4, L1, N1) are not included.
+
+## Disclaimer
+
+Educational tool, not legal advice. Banrox is not a consumer reporting agency. Codes follow the public CDIA Metro 2 format as best we know it; the Credit Reporting Resource Guide published by CDIA is the authority.
+
+Apache-2.0.
+
+
+---
+
+# eoscar-sandbox
+
+**What it is for:** training dispute staff at lenders and collectors (furnishers) to answer credit bureau disputes correctly, without touching real consumer data.
+
+**What it does:** shows a simulated automated consumer dispute verification (ACDV), the kind of electronic dispute a bureau sends to the company that reported an account. You compare the dispute with your account records, choose a response, and change fields if needed. The tool scores the answer and explains it.
+
+**Not affiliated with e-OSCAR.** This project is not affiliated with, endorsed by or connected to e-OSCAR or the companies that run it. The dispute codes are sandbox codes made for practice, not the real e-OSCAR codes, and no real system is contacted.
+
+[Open the demo](demo/index.html)
+
+## Install
+
+No dependencies. Node 20 or later.
+
+## Usage
+
+### Command line
+
+```sh
+node tools/eoscar-sandbox/bin/cli.js list
+node tools/eoscar-sandbox/bin/cli.js show paid-balance
+node tools/eoscar-sandbox/bin/cli.js answer paid-balance --response update --set balance=0 --set status=Paid
+node tools/eoscar-sandbox/bin/cli.js answer mixed-file --response delete --json
+```
+
+Fields for `--set`: `status`, `balance`, `dofd`, `history.YYYY-MM`.
+
+### Library
+
+```js
+import { SCENARIOS, grade } from '@banrox/eoscar-sandbox';
+
+grade('late-mark-error', { response: 'update', changes: { 'history.2025-09': 'OK' } });
+// { correct: true, score: 100, feedback: ['Correct.', '...'], expected: { response: 'update', changes: {...} } }
+```
+
+You can pass your own scenario object to `grade()` in the same shape as `src/scenarios.js`.
+
+## What is simulated
+
+Response outcomes (the four public sources commonly describe):
+
+| Key | Meaning |
+|---|---|
+| `verify` | Verified as reported: your records support every disputed field |
+| `update` | Updated: change only the fields your records show are wrong |
+| `delete` | Deleted: the account should not be on this consumer's file, or cannot be verified |
+| `delete_fraud` | Deleted due to fraud: identity theft, so it should not come back |
+
+Sandbox dispute codes: S01 not mine, S02 identity theft, S03 payment history, S04 balance, S05 account status, S06 dates such as the DOFD.
+
+Six synthetic cases: a mixed file (near-match identity), identity theft with an FTC report, a late mark from a posting error, a balance left after payoff, a charge-off the records support, and a collection reported with a re-aged DOFD.
+
+Scoring: 50 points for the right response type, 50 spread over the expected field changes, minus 10 for each change you did not need to make. A wrong response type scores 0, with an explanation of what that choice would have done.
+
+## Rules behind the feedback
+
+- A furnisher that gets a dispute from a bureau must investigate, review all the information the bureau sends, report the results, and modify, delete or block information that is inaccurate, incomplete or cannot be verified: 15 U.S.C. §1681s-2(b)(1).
+- It must finish within the bureau's reinvestigation period, normally 30 days: §1681s-2(b)(2) and §1681i(a)(1).
+- Furnishers must report the date of first delinquency for charged-off and collection accounts: §1681s-2(a)(5).
+- Identity theft blocks and furnisher duties after an identity theft report: §1681c-2 and §1681s-2(a)(6) (verify the details for your case).
+
+## Limits
+
+- Real ACDVs carry many more fields (Metro 2 segments, compliance condition codes, response codes) than this sandbox. Their formats are set by e-OSCAR and the Metro 2 format guide and are not reproduced here.
+- The "respond by" dates in the cases are illustrative; each bureau sets its own furnisher response window inside the statutory period.
+- Each case has one expected answer. Real disputes can need judgment, a call to the consumer, or more records.
+
+## Disclaimer
+
+Educational tool, not legal advice. All case data is synthetic. Banrox is not a consumer reporting agency.
+
+
+---
+
+# fcra-clock
+
+**What it is for:** knowing the exact date a Fair Credit Reporting Act deadline falls due, for example when a credit bureau must finish a dispute or send the results.
+
+**What it does:** takes a start date (such as the day a dispute was received) and returns each due date with its statute citation. It counts calendar days, business days (skipping weekends and US federal holidays) or months, all in UTC so a time zone cannot shift the result by a day.
+
+[Open the demo](demo/index.html)
+
+## Install
+
+No dependencies. Node 20 or later.
+
+```sh
+npm install ./tools/fcra-clock     # from the repo root, or use the files directly
+```
+
+## Usage
+
+### Command line
+
+```sh
+node tools/fcra-clock/bin/cli.js dispute --received 2026-11-20 --extra-info 2026-12-01 --completed 2026-12-18
+node tools/fcra-clock/bin/cli.js rule freezePlaceMail --from 2026-12-23
+node tools/fcra-clock/bin/cli.js rules                 # list every rule
+```
+
+Options: `--today DATE` sets the date for "days left", `--no-holidays` counts weekends only, `--json` prints JSON.
+
+### Library
+
+```js
+import { disputeClock, deadline, addBusinessDays, federalHolidays } from '@banrox/fcra-clock';
+
+disputeClock({ received: '2026-11-20', extraInfo: '2026-12-01', completed: '2026-12-18' });
+deadline('identityTheftBlock', '2026-12-23').due;  // '2026-12-30'
+addBusinessDays('2026-07-02', 5);                  // '2026-07-10'
+federalHolidays(2027);                             // [{ date: '2027-01-01', name: "New Year's Day" }, ...]
+```
+
+All dates are `YYYY-MM-DD` strings. Invalid dates such as `2026-02-30` throw.
+
+## Rules covered
+
+| Rule id | Deadline | Counted from | Citation |
+|---|---|---|---|
+| `reinvestigation` | 30 calendar days | bureau receives the dispute | 15 U.S.C. §1681i(a)(1)(A) |
+| `reinvestigationExtended` | 45 calendar days | same, when the consumer sends more relevant information during the 30 days | §1681i(a)(1)(B) |
+| `notifyFurnisher` | 5 business days | bureau receives the dispute | §1681i(a)(2)(A) |
+| `resultsNotice` | 5 business days | reinvestigation completed | §1681i(a)(6)(A) |
+| `frivolousNotice` | 5 business days | dispute found frivolous or irrelevant | §1681i(a)(3)(B) |
+| `reinsertionNotice` | 5 business days | deleted item reinserted | §1681i(a)(5)(B)(ii) |
+| `furnisherDirectDispute` | 30 calendar days | furnisher receives a direct dispute | 12 CFR 1022.43(e) (verify the extension rules for your case) |
+| `identityTheftBlock` | 4 business days | bureau receives the identity theft report and supporting items | §1681c-2(a) |
+| `freezePlaceElectronic` | 1 business day | phone or online freeze request | §1681c-1(i) |
+| `freezePlaceMail` / `freezeLiftMail` | 3 business days | mail request | §1681c-1(i) |
+| `initialFraudAlert` | 12 months | alert placed | §1681c-1(a)(1) |
+| `extendedFraudAlert` | 7 years | alert placed | §1681c-1(b)(1) |
+| `activeDutyAlert` | 12 months | alert placed | §1681c-1(c)(1) |
+
+How the counting works:
+
+- **Calendar days:** start date plus N days. The statute does not move a deadline that lands on a weekend, so neither does the tool.
+- **Business days:** day 1 is the first business day after the start date. Weekends and the US federal holidays in 5 U.S.C. §6103 are skipped, as observed (Saturday holiday on the Friday before, Sunday holiday on the Monday after; New Year's Day on a Saturday is observed on 31 December of the year before). Juneteenth counts from 2021.
+- **Months:** same day N months later, clamped to the month end (29 February plus 12 months is 28 February).
+- **45-day extension:** applies only when the extra information arrives on or before day 30. The tool notes that it does not apply when the bureau deletes or corrects the item within 30 days (§1681i(a)(1)(C)); it cannot know that on its own.
+
+## Limits
+
+- Whether "business day" excludes federal holidays for every FCRA deadline is not spelled out the same way everywhere. Holidays are skipped by default; verify against your own compliance policy, or use `--no-holidays`.
+- The 1-hour deadline to lift a freeze after a phone or online request is not modelled, because the tool works in whole days.
+- Holiday rules are the current ones. Dates before 1971 (when Monday holidays began) will be wrong.
+- The tool does not decide whether a dispute is valid, frivolous or complete. You supply the dates.
+- State laws can set shorter deadlines. They are not covered.
+
+## Disclaimer
+
+Educational tool, not legal advice. Check deadlines against the statute and your counsel. Banrox is not a consumer reporting agency.
+
+
+---
+
+# dofd-timeline
+
+**What it is for:** finding out when a negative item has to come off a credit report, and checking that a collector has not reset the clock.
+
+**What it does:** reads an account's monthly payment history, finds the date of first delinquency (DOFD), and lists the dates that matter: when the delinquency began, when the 7-year period starts, and when the item must stop being reported. It also dates other items such as bankruptcies, judgments and paid tax liens.
+
+[Open the demo](demo/index.html)
+
+## Install
+
+No dependencies. Node 20 or later.
+
+## Usage
+
+### Command line
+
+```sh
+node tools/dofd-timeline/bin/cli.js history "2020-01:OK 2020-02:30 2020-03:60 2020-04:90 2020-05:CO" --due-day 15
+node tools/dofd-timeline/bin/cli.js history --file history.json --as-of 2026-12-24 --json
+node tools/dofd-timeline/bin/cli.js history "2023-01:OK 2023-02:CL" --dofd 2019-08-01     # check a known DOFD
+node tools/dofd-timeline/bin/cli.js item judgment --date 2019-03-31 --sol-years 10
+node tools/dofd-timeline/bin/cli.js types
+```
+
+History statuses: `OK`, `30`, `60`, `90`, `120`, `150`, `180`, `CO` (charged off), `CL` (placed for collection). A JSON file holds `[{ "month": "2020-02", "status": "30" }, ...]`.
+
+### Library
+
+```js
+import { findDofd, timeline, purgeDate } from '@banrox/dofd-timeline';
+
+findDofd('2020-01:OK 2020-02:30 2020-03:60 2020-04:CO', { dueDay: 15 }).dofd;   // '2020-01-15'
+const t = timeline('2020-01:OK 2020-02:30 2020-03:60 2020-04:CO', { dueDay: 15, asOf: '2026-12-24' });
+t.item.purge;          // '2027-07-13'
+t.stillReportable;     // true
+purgeDate('bankruptcy', '2016-02-29').purge;                                   // '2026-02-28'
+```
+
+## How the DOFD is found
+
+1. The first `CO` or `CL` month is the "collection activity or charge to profit and loss" in §1681c(c)(1).
+2. The tool walks back from there to the last `OK` month. The late run after that `OK` is the delinquency that led to the charge-off and was never cured. Earlier late runs that were brought current do not count.
+3. A status of `30` in month M means the payment due in month M−1 was missed. More generally, a run that starts at `60` steps back two months, and so on. The due day you give (default 1) sets the day of the month, clamped to the month end.
+4. If the run starts with `CO` or `CL` and no late marks, or the history starts already late, the tool warns that the date is an estimate.
+
+You can pass a known DOFD (`--dofd`, `{ dofd }`) to skip the estimate, for example the date from the original creditor's records.
+
+## Rules covered
+
+| Item | Must stop being reported | Citation |
+|---|---|---|
+| Collection or charged-off account | 7 years after the end of the 180 days that start on the date the delinquency began | 15 U.S.C. §1681c(a)(4), §1681c(c)(1) |
+| Late payment (account not charged off) | 7 years (dated from the month reported, an estimate) | §1681c(a)(5) |
+| Bankruptcy, any chapter | 10 years from the order for relief or adjudication | §1681c(a)(1) |
+| Civil suit, civil judgment, record of arrest | 7 years from entry, or the statute of limitations if longer | §1681c(a)(2) |
+| Paid tax lien | 7 years from payment | §1681c(a)(3) |
+| Criminal conviction | no limit | §1681c(a)(5) |
+
+Furnishers must report the DOFD for these accounts to the bureaus (§1681s-2(a)(5)). Paying, settling or selling a debt does not change it.
+
+Date math: 180 days is added first, then 7 years. Years are added by calendar, clamped to the month end, so 29 February plus 7 years is 28 February. All math is in UTC.
+
+## Limits
+
+- A monthly history does not show the exact missed due date. The DOFD from a history is an estimate; the creditor's records are the source of truth.
+- The national bureaus remove completed Chapter 13 bankruptcies after 7 years and stopped reporting most tax liens and civil judgments in 2017 and 2018. Those are bureau policies, not FCRA rules; verify current practice.
+- The time limits do not apply to reports used for credit or life insurance of $150,000 or more, or for a job paying $75,000 or more a year (§1681c(b)).
+- Medical debt reporting rules (bureau policies and state laws) are not covered.
+- State laws can set shorter periods. They are not covered.
+
+## Disclaimer
+
+Educational tool, not legal advice. Sample data is synthetic. Banrox is not a consumer reporting agency.
+
+
+---
+
+# adverse-action-mapper
+
+**What it is for:** writing the reasons section of a credit denial notice. When a model declines an application, the notice must tell the applicant the specific principal reasons (Reg B), and if a credit score from a consumer report was used, it must disclose that score and its key factors (FCRA).
+
+**What it does:** takes the reason codes or features your model returned, ranks them, maps each one to a sample reason from Form C-1 in Reg B, merges duplicates, keeps the top four, and lists any codes it could not map. It also checks that the credit score disclosure has every required field and prints a plain-text draft.
+
+## Install
+
+No dependencies. Node 20 or newer.
+
+```sh
+# from the repo root
+npm install            # links the workspace packages
+node tools/adverse-action-mapper/bin/cli.js --help
+```
+
+## Usage
+
+### Command line
+
+```sh
+node tools/adverse-action-mapper/bin/cli.js decision.json
+node tools/adverse-action-mapper/bin/cli.js decision.json --map my-map.json --max 4 --json
+```
+
+`decision.json`:
+
+```json
+{
+  "reasons": [
+    { "code": "dti_high", "contribution": 0.31 },
+    { "code": "delinquency_recent", "contribution": 0.22 },
+    { "code": "inquiries_recent", "contribution": 0.09 }
+  ],
+  "score": {
+    "score": 604, "rangeLow": 300, "rangeHigh": 850, "date": "2026-12-01",
+    "source": "Example Bureau", "keyFactors": ["Proportion of balances to credit limits is too high"]
+  }
+}
+```
+
+`score` is optional. `my-map.json` is an object of `"code": "reason text"` and replaces the built-in example map.
+
+### Library
+
+```js
+import { mapReasons, scoreDisclosure, noticeText, DEFAULT_MAP, C1_REASONS } from '@banrox/adverse-action-mapper';
+
+const mapped = mapReasons([{ code: 'dti_high', contribution: 0.31 }], { map: { ...DEFAULT_MAP, F17: C1_REASONS[10] } });
+const disclosure = scoreDisclosure({ score: 604, rangeLow: 300, rangeHigh: 850, date: '2026-12-01', source: 'Example Bureau', keyFactors: [] });
+console.log(noticeText(mapped, disclosure));
+```
+
+| Function | Returns |
+| --- | --- |
+| `mapReasons(reasons, { map, max })` | `{ principal, dropped, unmapped, warnings }` |
+| `scoreDisclosure({ score, rangeLow, rangeHigh, date, source, keyFactors })` | `{ score, range, date, source, keyFactors, complete, warnings }` |
+| `noticeText(mapped, disclosure?)` | plain text |
+
+## Method
+
+1. Look up every code in the map. Codes with no entry go to `unmapped` and produce a warning.
+2. If every reason has a numeric `contribution`, sort from highest to lowest; otherwise keep input order.
+3. Codes that map to the same Form C-1 reason are merged; their contributions are added.
+4. Keep the top `max` (default 4). The rest are returned in `dropped`.
+5. Score disclosure: keep the first four key factors as given. If a factor mentioning inquiries is ranked fifth or lower, append it as a fifth factor. Warn on any missing field or a score outside its range.
+
+## Rules cited
+
+- **12 CFR 1002.9(a)(2) and (b)(2)** (Reg B): the notice must give a statement of specific reasons, or tell the applicant how to get them. Saying the applicant failed internal standards or a scoring system is not enough.
+- **Reg B official commentary, comment 9(b)(2)-1**: disclosing more than four reasons is not likely to be helpful. Verify the current text.
+- **Appendix C to Part 1002, Form C-1**: the sample reasons list used as the default reason text.
+- **FCRA section 615(a) (15 U.S.C. 1681m(a))**: adverse action based in whole or in part on a consumer report requires a notice that includes the credit score information described in section 609(f).
+- **FCRA section 609(f) (15 U.S.C. 1681g(f))**: score, range, key factors (up to four, with inquiries added when it is a key factor), date and source. Verify the exact inquiry rule against the statute.
+- **CFPB Circular 2022-03**: creditors using complex models must still give specific and accurate reasons; picking the closest sample reason is not enough if it does not reflect the real reason. Check your map with that in mind.
+
+## Limits
+
+- The built-in map is an example, not a recommendation for any real model. Build your own map from your model documentation.
+- It does not write the full notice: creditor details, the ECOA anti-discrimination statement, the agency address and the FCRA consumer report rights are out of scope.
+- It does not judge whether a reason is accurate for the applicant.
+
+## Demo
+
+[`demo/index.html`](demo/index.html). Serve the repo root over HTTP (ES modules do not load from `file://`), for example `python -m http.server` and open `/tools/adverse-action-mapper/demo/`.
+
+## Tests
+
+```sh
+node --test tools/adverse-action-mapper/test/*.test.js
+```
+
+## Disclaimer
+
+Educational tool, not legal advice. All sample data is synthetic. Banrox is not a consumer reporting agency. Have qualified compliance staff review any notice before use.
+
+License: Apache-2.0
+
+
+---
+
+# fairlens
+
+**What it is for:** a first check on whether a lender's approve and deny decisions fall unevenly on different groups of applicants.
+
+**What it does:** reads a CSV of decisions, computes the approval and denial rate per group, compares each group with a reference group using the adverse impact ratio (four-fifths rule), the denial-rate gap and a two-proportion z-test, and computes the standardized mean difference of a score column if you have one. It warns when a group is too small for the numbers to mean much.
+
+fairlens is a screening aid. It is **not** a legal fair-lending determination.
+
+## Install
+
+No dependencies. Node 20 or newer.
+
+```sh
+node tools/fairlens/bin/cli.js --help
+```
+
+## Usage
+
+### Command line
+
+```sh
+node tools/fairlens/bin/cli.js decisions.csv
+node tools/fairlens/bin/cli.js decisions.csv --group group --outcome approved --score score \
+  --reference "Group A" --threshold 0.8 --min-n 30 --json
+```
+
+CSV example:
+
+```csv
+id,group,approved,score
+1,Group A,approved,702
+2,Group B,denied,641
+```
+
+Outcome values: `approved`/`denied`, `yes`/`no`, `true`/`false` or `1`/`0` (case does not matter).
+
+### Library
+
+```js
+import { parseCSV, analyze, smd, twoProportionZ, normalCdf } from '@banrox/fairlens';
+
+const res = analyze(parseCSV(text), { group: 'group', outcome: 'approved', score: 'score' });
+// res.reference, res.groups[i].{ n, approvalRate, air, belowThreshold, denialGapPts, z, p, smd, flags }, res.warnings
+```
+
+## Methods
+
+- Approval rate `p = approved / n`; denial rate `1 - p`.
+- Reference group: the group with the highest approval rate, unless `reference` is set.
+- Adverse impact ratio: `AIR = p_group / p_reference`. Flagged when `AIR < 0.8` (configurable). Exactly 0.8 is not flagged.
+- Denial-rate gap: `(denial_group - denial_reference) x 100`, in percentage points.
+- Two-proportion z-test: pooled `p = (x1 + x2) / (n1 + n2)`, `SE = sqrt(p (1 - p) (1/n1 + 1/n2))`, `z = (p1 - p2) / SE`, two-sided `p-value = 2 (1 - Phi(|z|))`. Phi uses the Abramowitz and Stegun 7.1.26 approximation (error under 1.5e-7).
+- Standardized mean difference (Cohen's d): `d = (mean_group - mean_reference) / s_pooled`, `s_pooled = sqrt(((n1 - 1) s1^2 + (n2 - 1) s2^2) / (n1 + n2 - 2))`, using sample variances. Rows with an empty or non-numeric score are left out of the SMD only.
+- Warnings: a group with fewer than `minN` records (default 30), or fewer than 5 approvals or denials (the normal approximation behind the z-test is weak there).
+
+## Rules cited
+
+- **29 CFR 1607.4(D)** (Uniform Guidelines on Employee Selection Procedures): the four-fifths rule of thumb. It is an employment rule; lenders and examiners borrow it as a screening threshold.
+- **EEOC questions and answers on the Uniform Guidelines**: notes that small samples can make the four-fifths result unreliable.
+- **Equal Credit Opportunity Act (15 U.S.C. 1691) and Regulation B (12 CFR Part 1002)**: prohibit discrimination on a prohibited basis in any aspect of a credit transaction. How disparate impact applies to credit is a legal question; verify with counsel.
+
+## Limits
+
+- Screening aid only. A low ratio is a reason to look closer, not proof of discrimination, and a passing ratio is not proof of fairness.
+- It does not control for creditworthiness or other legitimate factors (no regression or matched comparison).
+- It does not estimate group membership (for example BISG). Group labels come from your data.
+- One reference group at a time; no multiple-comparison correction for the p-values.
+
+## Demo
+
+[`demo/index.html`](demo/index.html). Serve the repo root over HTTP and open `/tools/fairlens/demo/`. The sample is 344 synthetic decisions from a seeded generator.
+
+## Tests
+
+```sh
+node --test tools/fairlens/test/*.test.js
+```
+
+## Disclaimer
+
+Educational tool, not legal advice. All sample data is synthetic. Banrox is not a consumer reporting agency.
+
+License: Apache-2.0
+
+
+---
+
+# enforcement-atlas
+
+**What it is for:** seeing how US regulators have enforced credit reporting and lending law, with links to the official records, so compliance teams and researchers can find relevant cases quickly.
+
+**What it does:** ships a small curated JSON dataset of real government actions by the CFPB, the FTC and state attorneys general, plus functions and a CLI to filter it by agency, violation, law, year and text, and to total the announced relief.
+
+[Open the demo](demo/index.html)
+
+## Starter set
+
+`data/actions.json` holds **16 records** from 2008 to 2025. It is a starter set, not a complete list. Each record was checked against the official press release at its `source_url` on 24 December 2026; amounts and dates come from those releases.
+
+| Field | Meaning |
+|---|---|
+| `id` | Stable slug |
+| `agency` | `CFPB`, `FTC`, `State AG (<state>)`, or a joint action such as `FTC + CFPB` |
+| `company`, `year`, `action_type` | Who, when, and the kind of action (consent order, settlement, lawsuit, stipulated order) |
+| `violation_type`, `laws` | Short label and the laws named in the release (FCRA, CFPA, ECOA, FTC Act...) |
+| `amount_usd`, `amount_note` | Total announced monetary relief, or `null` when none or not stated, and what it includes |
+| `group` | Shared by records that describe the same settlement (counted once in totals) |
+| `summary` | One plain sentence in our own words |
+| `source_url`, `verified_on` | Official release and the date it was checked |
+
+Agencies: CFPB (11 records, including 2 joint actions), FTC (4, including the same 2 joint actions), state attorneys general (3 records from New York and California, plus the joint multistate record). Violations include dispute handling, furnishing, credit score marketing, tenant screening, data security, lending discrimination, auto lending, loan servicing and credit card marketing.
+
+## Install
+
+No dependencies. Node 20 or later.
+
+## Usage
+
+### Command line
+
+```sh
+node tools/enforcement-atlas/bin/cli.js --agency CFPB --violation furnishing
+node tools/enforcement-atlas/bin/cli.js --law FCRA --from 2020 --json
+node tools/enforcement-atlas/bin/cli.js --q equifax
+node tools/enforcement-atlas/bin/cli.js facets
+node tools/enforcement-atlas/bin/cli.js validate      # field, duplicate and .gov source checks
+```
+
+### Library
+
+The library does not read files, so it runs in the browser too. Load the JSON yourself:
+
+```js
+import { readFileSync } from 'node:fs';
+import { filterActions, totalAmount, facets, validate } from '@banrox/enforcement-atlas';
+
+const { actions } = JSON.parse(readFileSync('tools/enforcement-atlas/data/actions.json', 'utf8'));
+const rows = filterActions(actions, { agency: 'State AG', yearFrom: 2015 });
+totalAmount(rows);   // shared settlements counted once
+```
+
+## Laws in the dataset
+
+- Fair Credit Reporting Act, 15 U.S.C. §1681 and following (accuracy §1681e(b), disputes §1681i, furnishers §1681s-2)
+- Consumer Financial Protection Act, 12 U.S.C. §5531 and §5536 (unfair, deceptive or abusive acts)
+- Equal Credit Opportunity Act, 15 U.S.C. §1691, and Regulation B
+- FTC Act §5, 15 U.S.C. §45, and the Gramm-Leach-Bliley Act Safeguards Rule
+- State consumer protection laws, for state attorney general actions
+
+## Limits
+
+- Amounts are as announced. Some orders were later changed or terminated, and the 2025 Experian case was a lawsuit with no amount at filing. Check the agency's case page for current status.
+- The New York and California records repeat the 2019 Equifax multistate settlement. Totals count that group once, at its largest announced amount.
+- `laws` lists what the release names. The 2015 New York bureau agreement names no statute, and the CompuCredit `FTC Act` entry is inferred from the FTC's authority (verify).
+- To add a record, use an official .gov source and run `validate`. The demo page also has a static table; add the row there too (a test checks that every record has one).
+
+## Disclaimer
+
+Educational tool, not legal advice. Records summarise public press releases in our own words; the official releases are the authority. Banrox is not a consumer reporting agency.
+
+
+---
+
+# credit-report-parser
+
+**What it is for:** getting the contents of a consumer credit report into a form software can use, for dispute tools, underwriting reviews or credit coaching, without retyping it.
+
+**What it does:** reads the **text** of a credit report and returns structured JSON: personal information, tradelines, hard and soft inquiries, public records and a summary. Anything it cannot read is listed, not dropped. It can also pull text out of simple PDFs with no dependencies.
+
+Demo: [`demo/index.html`](demo/index.html) (serve the repo root locally, then open `/tools/credit-report-parser/demo/`). It accepts pasted text, a .txt file, or a .pdf file.
+
+## Install
+
+Plain Node 20 or later, no dependencies. Workspace package `@banrox/credit-report-parser`, command `credit-report-parser`.
+
+## Usage
+
+```sh
+node tools/credit-report-parser/bin/cli.js report.txt
+node tools/credit-report-parser/bin/cli.js report.pdf --json
+cat report.txt | node tools/credit-report-parser/bin/cli.js - --json
+```
+
+```js
+import { parseReport, extractPdfText, parseDate, parseMoney } from '@banrox/credit-report-parser';
+
+const text = await extractPdfText(pdfBytes); // Uint8Array; optional
+const r = parseReport(text);
+r.personal;      // { names, ssnLast4, dob, addresses, employers, phones }
+r.tradelines;    // [{ creditor, accountNumber, accountType, status, balance, creditLimit, highCredit, monthlyPayment,
+                 //    pastDue, dateOpened, dateReported, dateClosed, lastPayment, dofd, responsibility, remarks,
+                 //    negative, open, extra }]
+r.inquiries;     // [{ creditor, date }]
+r.softInquiries;
+r.publicRecords; // [{ type, court, dateFiled, dateResolved, status, amount, reference }]
+r.summary;       // counts, total balance, total past due, revolving utilization
+r.unparsed;      // lines it could not place
+r.warnings;
+```
+
+## What it reads
+
+- **Sections** by heading, case-insensitive: Personal Information / Personal Profile / Identification; Accounts / Tradelines / Credit Accounts / Potentially Negative Items / Accounts in Good Standing / Collections; Inquiries / Requests for Your Credit History; Soft or Promotional Inquiries; Public Records. Summary, statement and rights sections are skipped.
+- **Fields** as `Label: value` lines, or `Label` and value separated by two or more spaces, with common label variations (for example `Acct #`, `Pay Status`, `High Balance`, `Opened`, `First Delinquency`). Unknown labels go in `extra`.
+- **Accounts** start at a creditor-name line, or after a blank line.
+- **Inquiries** either one per line (`CREDITOR   10/14/2026`) or as `Creditor:` / `Date:` blocks.
+- **Amounts** like `$1,234.50` become numbers. **Dates** in MM/DD/YYYY, MM/DD/YY, MM/YYYY, YYYY-MM-DD, `Jan 2024` and `January 5, 2024` become ISO (`YYYY-MM-DD`, or `YYYY-MM` when only a month is given).
+- **SSN**: only the last four digits are kept (`XXX-XX-1234`). The full number never appears in the output.
+- **Negative** is set when the status, remarks or payment history mention lateness, charge-off, collection, repossession, foreclosure or bankruptcy, or when an amount is past due.
+
+## PDF support
+
+`extractPdfText` is a best-effort reader using the platform's `DecompressionStream` (Node 18+, current browsers). It handles uncompressed and Flate-compressed content streams with standard font encodings, and `Tj`, `TJ`, `'`, `"` text operators.
+
+It does **not** handle: embedded subset fonts with custom encodings (Identity-H / CID fonts, which many generated reports use), scanned images (no OCR), encrypted PDFs, or filters other than Flate. When it fails or returns nothing useful, open the PDF, select all, copy, and paste the text instead. The demo says this when it happens.
+
+## Limits
+
+- Layouts that put several accounts side by side in a table, or that split one field across lines, are not supported.
+- Real bureau layouts change. Test against your own samples and check `unparsed` and `warnings`.
+- Payment history grids are kept as text if labeled, not decoded month by month.
+- The revolving utilization figure only counts open accounts whose type or creditor name suggests a card or credit line and that list a credit limit.
+
+## Disclaimer
+
+Educational tool, not legal advice. Banrox is not a consumer reporting agency. Credit reports contain sensitive personal data; the tool runs locally and sends nothing anywhere, but handle the files with care. Apache-2.0.
+
+
+---
+
+# cashflow-features
+
+**What it is for:** cash-flow underwriting, which means judging whether someone can repay from the money moving through their bank account. It is useful when a credit report is thin or missing.
+
+**What it does:** reads bank transactions (date, amount, description, and optionally a running balance) and computes the numbers lenders look at: average daily balance, lowest balance, days ending negative, inflow and outflow, expense ratio, an income estimate with its cadence and regularity, NSF and overdraft counts and fees, balance volatility and a monthly breakdown. All money is handled in integer cents.
+
+## Install
+
+No dependencies. Node 20 or newer.
+
+```sh
+node tools/cashflow-features/bin/cli.js --help
+```
+
+## Usage
+
+### Command line
+
+```sh
+node tools/cashflow-features/bin/cli.js transactions.csv --opening 250.00
+node tools/cashflow-features/bin/cli.js transactions.json --json
+```
+
+CSV (header names are case-insensitive):
+
+```csv
+date,amount,description,balance
+2026-01-01,1000.00,NORTHWIND PAYROLL DIR DEP,1100.00
+2026-01-02,-1200.00,RENT HOLLOWAY APTS,-100.00
+```
+
+JSON: an array of `{ date, amount, description, balance? }`, or `{ "transactions": [...] }`. Amounts may be strings (`"1,234.56"`, `"-$12.30"`, `"(12.30)"`) or numbers. Strings are parsed exactly; numbers are rounded to the cent.
+
+### Library
+
+```js
+import { parseTransactions, features, parseCents, fmt } from '@banrox/cashflow-features';
+
+const f = features(parseTransactions(text), { openingBalanceCents: 25000 });
+fmt(f.averageDailyBalanceCents); // "$299.00"
+```
+
+## Methods
+
+- **End-of-day balance (EOD)** for every calendar day from the first to the last transaction date. Days with no activity carry the previous balance. If every row has a balance, EOD is the last balance shown that day and the opening balance is `first balance - first amount`; otherwise EOD is the opening balance plus the running sum of amounts.
+- **Average daily balance** = sum of EOD / number of days, rounded to the cent.
+- **Days negative** = days with EOD below zero. **Min / max** are taken over EOD.
+- **Expense ratio** = total outflow / total inflow.
+- **Income**: credits whose description matches payroll, salary, direct deposit, paycheck, wages or pay, excluding transfers, refunds, reversals, Zelle, Venmo and loan proceeds. **Monthly estimate** = income total x 30.4375 / days in the period.
+- **Cadence** from the mean gap between distinct pay dates: up to 9 days weekly, up to 14.5 biweekly, up to 17 semimonthly, 26 to 35 monthly, otherwise irregular. **Regular** = 3 or more pay dates and a gap coefficient of variation (population SD / mean) of 0.2 or less.
+- **NSF events**: descriptions with NSF, insufficient funds or returned item. **Overdraft events**: overdraft or OD fee/charge (not counted twice when NSF also matches). **Fees** = debits among those events.
+- **Volatility**: population standard deviation of EOD, and CV = SD / |average daily balance|. **Monthly net SD**: population SD of the month-by-month net flow.
+
+## Rules and references
+
+- **12 CFR Part 1033** (personal financial data rights): the CFPB rule on consumers sharing their account data with third parties, which is how this kind of data usually reaches a lender. Verify its current status and compliance dates.
+- **Regulation B (12 CFR Part 1002)** applies to credit decisions made with these features like any other.
+- If you get the data from a third party that assembles it for credit decisions, whether that party is a consumer reporting agency under the **FCRA (15 U.S.C. 1681a)** is a legal question. Verify with counsel.
+
+## Limits
+
+- Income and fee detection use keyword patterns. Bank descriptions vary, so review the output and adjust the patterns in `src/index.js` for your data.
+- No pending transactions, no multi-account merge, no currency other than USD.
+- The features are inputs to an underwriting decision, not a decision or a score.
+
+## Demo
+
+[`demo/index.html`](demo/index.html). Serve the repo root over HTTP and open `/tools/cashflow-features/demo/`. The sample is 90 days of synthetic activity.
+
+## Tests
+
+```sh
+node --test tools/cashflow-features/test/*.test.js
+```
+
+## Disclaimer
+
+Educational tool, not legal advice. All sample data is synthetic. Banrox is not a consumer reporting agency.
+
+License: Apache-2.0
+
+
+---
+
+# shared-credit-ledger
+
+**What it is for:** getting shared credit lines right when they are reported to the credit bureaus. When an account has more than one person on it (joint borrowers, a co-signer, authorized users), each person must be reported with the right relationship code, and only some of them owe the debt.
+
+**What it does:** keeps a small ledger of accounts and the people on them, posts charges and payments in cents, records when someone is removed or dies, and for each person returns the Metro 2 ECOA code, whether they are liable and for how much, and whether they go in the base segment, a J1 segment or a J2 segment. It also lists what each segment carries.
+
+## Install
+
+No dependencies. Node 20 or newer.
+
+```sh
+node tools/shared-credit-ledger/bin/cli.js --help
+```
+
+## Usage
+
+### Command line
+
+```sh
+node tools/shared-credit-ledger/bin/cli.js ledger.json
+node tools/shared-credit-ledger/bin/cli.js ledger.json --json
+```
+
+`ledger.json` (one account or an array):
+
+```json
+{
+  "id": "CARD-4471", "type": "revolving", "balanceCents": 245019,
+  "participants": [
+    { "id": "p1", "name": "Marisol Quint", "role": "primary", "address": "12 Fernhill Rd, Dayton OH" },
+    { "id": "p2", "name": "Theo Quint", "role": "joint", "address": "12 Fernhill Rd, Dayton OH" },
+    { "id": "p3", "name": "Ada Quint", "role": "authorized_user", "address": "9 Lark Ct, Akron OH", "status": "active" }
+  ]
+}
+```
+
+### Library
+
+```js
+import { reportingPlan, post, setStatus, ECOA, SEGMENT_FIELDS } from '@banrox/shared-credit-ledger';
+
+let acct = post(account, 12550);          // $125.50 charge; negative for a payment
+acct = setStatus(acct, 'p3', 'terminated');
+const plan = reportingPlan(acct);
+// plan.people[i].{ ecoa, ecoaMeaning, liable, liabilityCents, segment, note }, plan.segments, plan.warnings
+```
+
+## Methods
+
+**ECOA code per person**
+
+| Situation | Code |
+| --- | --- |
+| Person marked deceased | X |
+| Person marked terminated (removed) | T |
+| Authorized user | 3 |
+| Co-signer | 5 (co-maker) |
+| Joint borrower | 2 |
+| Primary with an active joint borrower | 2 |
+| Primary with an active co-signer and no joint borrower | 7 (maker) |
+| Primary alone | 1 |
+
+**Liability:** a primary, joint borrower or co-signer who is active owes `max(balance, 0)`, the whole balance, because shared contractual liability is joint and several. Authorized users, removed and deceased people show 0. `totalExposureCents` adds these up and so counts the same balance once per liable person, on purpose.
+
+**Segment:** the primary is the base segment. Every other person is J1 when their address equals the primary's after removing case, spaces and punctuation, and J2 otherwise.
+
+**What each segment carries:** the base segment carries all account-level data (balance, credit limit or original amount, amount past due, account status, payment rating, payment history, date of first delinquency) plus the primary's identity and ECOA code. J1 and J2 carry only another person's identity, ECOA code and consumer information indicator; J2 also carries that person's address. The account data in the base segment applies to everyone linked to the account.
+
+## Rules cited
+
+- **Metro 2 format, CDIA Credit Reporting Resource Guide**: ECOA codes, base, J1 and J2 segments. The guide is licensed by the CDIA; the codes here follow the commonly published values. Verify against the current guide before production use, especially for accounts that have both joint borrowers and a co-signer (the tool warns on that case).
+- **12 CFR 1002.10** (Reg B): a creditor that furnishes credit information must designate accounts to reflect the participation of both spouses when both use or are contractually liable on the account.
+- **12 CFR 1002.7(d)** (Reg B): limits on requiring a spouse or other person to sign.
+- **FCRA section 623 (15 U.S.C. 1681s-2)**: furnishers must report accurate information.
+
+## Limits
+
+- One primary per account. Payment history, status codes and dates are not modeled; only the balance is.
+- Address matching is exact after normalizing, not fuzzy.
+- What happens to a deceased person's share or estate is out of scope.
+- It does not produce Metro 2 files; it explains what goes where.
+
+## Demo
+
+[`demo/index.html`](demo/index.html). Serve the repo root over HTTP and open `/tools/shared-credit-ledger/demo/`. The sample has three synthetic accounts.
+
+## Tests
+
+```sh
+node --test tools/shared-credit-ledger/test/*.test.js
+```
+
+## Disclaimer
+
+Educational tool, not legal advice. All names and accounts are synthetic. Banrox is not a consumer reporting agency.
+
+License: Apache-2.0
+
+
+---
+
+# credit-fixtures
+
+**What it is for:** testing credit software (Metro 2 builders and validators, month-over-month checks, report parsers, dispute tools) without touching real consumer data.
+
+**What it does:** generates seeded, fully synthetic Metro 2 files and consumer credit reports. The same seed always gives the same output.
+
+Demo: [`demo/index.html`](demo/index.html) (serve the repo root locally, then open `/tools/credit-fixtures/demo/`).
+
+## Install
+
+Plain Node 20 or later, no dependencies. Workspace package `@banrox/credit-fixtures`, command `credit-fixtures`.
+
+## Usage
+
+```sh
+# Metro 2 file: header, 426-character Base Segments, trailer
+node tools/credit-fixtures/bin/cli.js metro2 --seed 7 --count 500 --as-of 2026-11-30 > november.txt
+# Same accounts one month later, with only logical changes
+node tools/credit-fixtures/bin/cli.js metro2 --seed 7 --count 500 --as-of 2026-11-30 --month 2 > december.txt
+# Records as JSON instead of fixed-width text
+node tools/credit-fixtures/bin/cli.js metro2 --seed 7 --count 5 --json
+# Consumer report as plain text, or JSON
+node tools/credit-fixtures/bin/cli.js report --seed 3
+node tools/credit-fixtures/bin/cli.js report --seed 3 --json
+```
+
+```js
+import { generateAccounts, nextMonth, formatMetro2File, formatBase, BASE_LAYOUT,
+         generateReport, formatReportText, rng, STATUS } from '@banrox/credit-fixtures';
+
+const nov = generateAccounts({ seed: 7, count: 500, asOf: '2026-11-30' }); // plain objects, ISO dates
+const dec = nextMonth(nov, { seed: 8 });
+const file = formatMetro2File(dec);
+const report = generateReport({ seed: 3, accounts: 6 });
+const text = formatReportText(report); // the layout tools/credit-report-parser reads
+```
+
+## What you get
+
+**Metro 2 records** (Base Segment fields in `BASE_LAYOUT`): credit cards (portfolio R, type 18), auto loans (I/00), unsecured loans (I/01) and conventional mortgages (M/26). Each account is consistent:
+
+- status 11 (current): no past due, no DOFD, history of `0`s
+- 71, 78, 80 (30 to 119 days late): past due equal to missed payments, a DOFD, history ending in the right bucket digits
+- 97 (charged off): original charge-off amount, DOFD, date closed, history with `L`
+- 13 (paid or closed): zero balance, date closed, payment rating 0
+
+**`nextMonth`** moves every account forward one month and only makes logical changes: payments lower installment balances, current accounts occasionally go 30 days late, late accounts cure or age one bucket, 180+ days becomes a charge-off with the DOFD kept, paid-off loans close, the payment history shifts by one. `tools/furnishing-diff` reports no warnings on a pair made this way, which the tests confirm.
+
+**Reports** (`generateReport`): consumer (name, SSN, date of birth, phone, current and previous address, employer), 4 to 8 tradelines, 0 to 4 inquiries and, about 15% of the time, a Chapter 7 bankruptcy record. `formatReportText` writes it as a labeled text report.
+
+## Synthetic data rules
+
+- Names, lenders, streets and cities are invented. Lender names are made up and are not meant to match any real company.
+- Every SSN starts with **666**, an area number the SSA never issues.
+- Phone numbers use **555-0100 to 555-0199**, reserved for fictional use.
+- ZIP codes are random five-digit numbers and are not checked against the state.
+
+## Limits
+
+- Base Segment positions and status, portfolio and account type codes follow the public description of the CDIA Metro 2 Format as best known. **Verify against the current CRRG** before relying on exact positions.
+- Header and trailer carry only key fields (record identifier, activity date, date created, reporter name; total base records in the trailer at positions 12-20). Program identifiers and the trailer's other counts are left blank; verify their layout against the current CRRG.
+- Only the Base Segment is generated. No J1/J2, K or L1 segments, no packed format.
+- Payment Rating is filled only for status 13. How the CRRG wants DOFD reported once an account is brought current (zero-filled here) should be checked against the current CRRG.
+- Balances, terms and interest are rough, not amortization-accurate.
+
+## Disclaimer
+
+Test data only. Do not submit these files to a consumer reporting agency. Educational tool, not legal advice. Banrox is not a consumer reporting agency. Apache-2.0.

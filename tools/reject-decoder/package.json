@@ -1,0 +1,13 @@
+{
+  "name": "@banrox/reject-decoder",
+  "version": "0.1.0",
+  "description": "Explains in plain words why a credit bureau rejected records in a Metro 2 file.",
+  "type": "module",
+  "license": "Apache-2.0",
+  "main": "src/index.js",
+  "exports": "./src/index.js",
+  "bin": { "reject-decoder": "bin/cli.js" },
+  "files": ["src", "bin", "README.md"],
+  "engines": { "node": ">=20" },
+  "scripts": { "test": "node --test \"test/*.test.js\"" }
+}

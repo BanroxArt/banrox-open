@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>dofd-timeline: find the date of first delinquency and when an item comes off | Banrox Open</title>
+<meta name="description" content="Free open-source tool that finds the date of first delinquency from a payment history and dates when negative items must leave a credit report.">
+<!-- bx:seo -->
+<link rel="canonical" href="https://banrox.github.io/banrox-open/tools/dofd-timeline/demo/">
+<meta name="robots" content="index,follow">
+<meta property="og:type" content="website"><meta property="og:site_name" content="Banrox Open">
+<meta property="og:title" content="dofd-timeline: find the date of first delinquency and when an item comes off | Banrox Open"><meta property="og:description" content="Free open-source tool that finds the date of first delinquency from a payment history and dates when negative items must leave a credit report.">
+<meta property="og:url" content="https://banrox.github.io/banrox-open/tools/dofd-timeline/demo/"><meta name="twitter:card" content="summary">
+<link rel="icon" href="https://banrox.github.io/banrox-open/assets/banrox-logo-header.svg" type="image/svg+xml">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://banrox.com/#organization","name":"Banrox Inc.","url":"https://banrox.com","logo":"https://banrox.github.io/banrox-open/assets/banrox-logo-header.svg","address":{"@type":"PostalAddress","streetAddress":"40 N Altadena Dr, Ste 105","addressLocality":"Pasadena","addressRegion":"CA","postalCode":"91107","addressCountry":"US"}},{"@type":"SoftwareApplication","@id":"https://banrox.github.io/banrox-open/tools/dofd-timeline/demo/#app","name":"dofd-timeline","description":"Free open-source tool that finds the date of first delinquency from a payment history and dates when negative items must leave a credit report.","url":"https://banrox.github.io/banrox-open/tools/dofd-timeline/demo/","applicationCategory":"DeveloperApplication","operatingSystem":"Any (Node.js 20+, modern browser)","isAccessibleForFree":true,"license":"https://www.apache.org/licenses/LICENSE-2.0","dateModified":"2026-12-24","publisher":{"@id":"https://banrox.com/#organization"},"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"sameAs":"https://github.com/banrox/banrox-open/tree/main/tools/dofd-timeline"},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Banrox Open","item":"https://banrox.github.io/banrox-open/"},{"@type":"ListItem","position":2,"name":"dofd-timeline","item":"https://banrox.github.io/banrox-open/tools/dofd-timeline/demo/"}]},{"@type":"FAQPage","mainEntity":[{"@type":"Question","name":"How long can a collection account stay on my credit report?","acceptedAnswer":{"@type":"Answer","text":"Seven years, counted from 180 days after the delinquency that led to the collection or charge-off began. So in practice about seven and a half years from the first missed payment that was never made up."}},{"@type":"Question","name":"Does paying a collection or selling the debt restart the clock?","acceptedAnswer":{"@type":"Answer","text":"No. The period is tied to the original delinquency. A new collector must report the original date of first delinquency (15 U.S.C. §1681s-2(a)(5)). Reporting a later date is called re-aging."}},{"@type":"Question","name":"How long does a bankruptcy stay on a credit report?","acceptedAnswer":{"@type":"Answer","text":"Up to 10 years from the order for relief or adjudication (§1681c(a)(1)). The national bureaus say they remove completed Chapter 13 cases after 7 years as a policy; verify current practice."}},{"@type":"Question","name":"Why is the date of first delinquency an estimate?","acceptedAnswer":{"@type":"Answer","text":"A monthly history shows how late an account was each month, not the exact due date that was missed. The tool steps back from the first late mark by the number of months late and uses the due day you enter. The creditor's records give the exact date."}},{"@type":"Question","name":"Do these limits always apply?","acceptedAnswer":{"@type":"Answer","text":"No. They do not apply to reports for credit or life insurance of $150,000 or more, or for jobs paying $75,000 or more a year (§1681c(b))."}}]}]}</script>
+<!-- /bx:seo -->
+<link rel="stylesheet" href="../../../assets/banrox.css">
+<style>
+  .skip{position:absolute;left:-9999px}.skip:focus{left:16px;top:16px;background:var(--brand);color:#fff;padding:8px 12px;border-radius:10px;z-index:10}
+  article>section{margin-top:56px}
+  article ul{padding-left:20px;color:var(--muted)}article li{margin:6px 0}
+  h3{font-size:16px;margin:20px 0 6px}
+  .tool{display:grid;gap:20px;grid-template-columns:1fr}
+  @media (min-width:860px){.tool{grid-template-columns:5fr 6fr}}
+  .field{margin-bottom:14px}.hint{font-size:12px;color:var(--subtle);margin-top:4px}
+  .pair{display:grid;gap:10px;grid-template-columns:1fr 1fr}
+  @media (max-width:420px){.pair{grid-template-columns:1fr}}
+  .actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:8px}
+  button{transition:transform .15s cubic-bezier(.16,1,.3,1),background .15s}button:hover{background:var(--brand-bright)}button.bx-ghost:hover{background:rgba(194,200,230,.08)}button:active{transform:translateY(1px) scale(.98)}
+  .empty{color:var(--subtle);border:1px dashed var(--line);border-radius:var(--r);padding:28px;text-align:center}
+  .grid{display:flex;flex-wrap:wrap;gap:4px;margin:4px 0 18px}
+  .m{font:11px var(--mono);padding:4px 6px;border-radius:6px;background:var(--surface);border:1px solid var(--line);color:var(--muted);text-align:center;min-width:54px}
+  .m b{display:block;font-size:12px;color:var(--ink)}
+  .m.late{border-color:rgba(248,152,40,.5)}.m.late b{color:var(--warning)}
+  .m.bad{border-color:rgba(255,107,107,.55)}.m.bad b{color:var(--danger)}
+  .m.run{box-shadow:inset 0 -2px 0 var(--brand-bright)}
+  ol.tl{list-style:none;margin:0;padding:0 0 0 18px;border-left:2px solid var(--line)}
+  ol.tl li{position:relative;padding:0 0 16px 14px}
+  ol.tl li::before{content:"";position:absolute;left:-25px;top:6px;width:12px;height:12px;border-radius:50%;background:var(--navy);border:2px solid var(--brand-soft)}
+  ol.tl li.key::before{background:var(--brand)}
+  .d{font:600 14px var(--mono);color:var(--ice)}.c{font-size:12px;color:var(--subtle)}
+  .big{font:600 26px var(--mono);letter-spacing:-.01em;margin:2px 0 4px}
+  .msg{margin:12px 0 0;padding:10px 12px;border-radius:10px;background:rgba(248,152,40,.1);font-size:14px}.msg.err{background:rgba(255,107,107,.1)}
+  pre code{white-space:pre-wrap}
+  @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<div class="bx-wrap">
+  <header class="bx-top"><a class="bx-home" href="../../../"><img src="../../../assets/banrox-logo-header.svg" alt="Banrox" width="112" height="24"><span class="bx-name">Open</span></a><span class="bx-tag">dofd-timeline</span></header>
+  <main id="main">
+  <article>
+    <h1>DOFD <em>timeline</em></h1>
+    <p class="bx-lede">dofd-timeline is a free, open-source tool that works out an account's date of first delinquency from its payment history and the date each negative item must stop being reported under the FCRA.</p>
+
+    <section>
+      <h2>What it does</h2>
+      <ul>
+        <li>Reads a month-by-month payment history (OK, 30, 60, 90, 120, 150, 180, CO for charged off, CL for collection).</li>
+        <li>Finds the date of first delinquency: the start of the late run that led to the charge-off or collection and was never brought current. Earlier late runs that were cured do not count.</li>
+        <li>Adds 180 days, then 7 years, to give the date a collection or charged-off account must come off (15 U.S.C. §1681c(a)(4) and (c)(1)).</li>
+        <li>Dates late marks outside that run separately, 7 years from the month they were reported.</li>
+        <li>Lets you enter a known date of first delinquency instead, for example to check whether a debt was re-aged.</li>
+        <li>Gives end dates for bankruptcies (10 years), civil judgments and arrest records (7 years or the statute of limitations, whichever is longer) and paid tax liens (7 years), and notes that convictions have no limit.</li>
+        <li>Handles leap years and month ends: Feb 29 plus 7 years is Feb 28, and a due day of 31 becomes the last day of a short month.</li>
+      </ul>
+    </section>
+
+    <section aria-labelledby="try">
+      <h2 id="try">Try it</h2>
+      <div class="tool">
+        <div>
+          <form id="form" class="bx-card" novalidate>
+            <div class="field">
+              <label for="history">Payment history, one month per entry (YYYY-MM:STATUS)</label>
+              <textarea id="history" rows="6" spellcheck="false" aria-describedby="history-hint"></textarea>
+              <div id="history-hint" class="hint">Separate entries with spaces, commas or new lines. A 30 in a month means the payment due the month before was missed.</div>
+            </div>
+            <div class="pair">
+              <div class="field"><label for="dueday">Payment due day</label><input id="dueday" type="number" min="1" max="31" value="1" inputmode="numeric"></div>
+              <div class="field"><label for="asof">Check status on</label><input id="asof" type="date"></div>
+            </div>
+            <div class="field"><label for="dofd">Known date of first delinquency (optional)</label><input id="dofd" type="date"><div class="hint">Overrides the date worked out from the history.</div></div>
+            <div class="actions">
+              <button type="submit">Build timeline</button>
+              <button type="button" class="bx-ghost" id="sample">Load sample</button>
+            </div>
+          </form>
+          <form id="item-form" class="bx-card" style="margin-top:16px" novalidate>
+            <h3 style="margin-top:0">Other items</h3>
+            <div class="field"><label for="type">Item type</label><select id="type"></select></div>
+            <div class="pair">
+              <div class="field"><label for="idate">Start date</label><input id="idate" type="date"><div class="hint" id="from-hint"></div></div>
+              <div class="field"><label for="sol">Statute of limitations, years (optional)</label><input id="sol" type="number" min="0" max="50" inputmode="numeric"></div>
+            </div>
+            <div class="actions"><button type="submit">Compute</button></div>
+          </form>
+        </div>
+        <div class="bx-card" id="out" aria-live="polite">
+          <p class="empty">The timeline shows here. Press <strong>Load sample</strong> for a card that went late, recovered, then charged off. The data is synthetic.</p>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2>How to use it</h2>
+      <h3>Command line</h3>
+      <pre><code>node tools/dofd-timeline/bin/cli.js history "2020-01:OK 2020-02:30 2020-03:60 2020-04:90 2020-05:CO" --due-day 15
+node tools/dofd-timeline/bin/cli.js history --file history.json --as-of 2026-12-24 --json
+node tools/dofd-timeline/bin/cli.js item bankruptcy --date 2016-02-29</code></pre>
+      <h3>Library</h3>
+      <pre><code>import { timeline, findDofd, purgeDate } from '@banrox/dofd-timeline';
+
+findDofd('2020-01:OK 2020-02:30 2020-03:60 2020-04:CO', { dueDay: 15 }).dofd; // '2020-01-15'
+timeline('2020-01:OK 2020-02:30 2020-03:60 2020-04:CO', { dueDay: 15 }).item.purge; // '2027-07-13'
+purgeDate('judgment', '2019-03-31', { solYears: 10 }).purge; // '2029-03-31'</code></pre>
+    </section>
+
+    <section>
+      <h2>Frequently asked questions</h2>
+      <h3>How long can a collection account stay on my credit report?</h3>
+      <p>Seven years, counted from 180 days after the delinquency that led to the collection or charge-off began. So in practice about seven and a half years from the first missed payment that was never made up.</p>
+      <h3>Does paying a collection or selling the debt restart the clock?</h3>
+      <p>No. The period is tied to the original delinquency. A new collector must report the original date of first delinquency (15 U.S.C. §1681s-2(a)(5)). Reporting a later date is called re-aging.</p>
+      <h3>How long does a bankruptcy stay on a credit report?</h3>
+      <p>Up to 10 years from the order for relief or adjudication (§1681c(a)(1)). The national bureaus say they remove completed Chapter 13 cases after 7 years as a policy; verify current practice.</p>
+      <h3>Why is the date of first delinquency an estimate?</h3>
+      <p>A monthly history shows how late an account was each month, not the exact due date that was missed. The tool steps back from the first late mark by the number of months late and uses the due day you enter. The creditor's records give the exact date.</p>
+      <h3>Do these limits always apply?</h3>
+      <p>No. They do not apply to reports for credit or life insurance of $150,000 or more, or for jobs paying $75,000 or more a year (§1681c(b)).</p>
+    </section>
+
+    <section>
+      <h2>Sources</h2>
+      <ul>
+        <li><a href="https://www.law.cornell.edu/uscode/text/15/1681c">15 U.S.C. §1681c, requirements relating to information in consumer reports (Cornell LII)</a></li>
+        <li><a href="https://www.law.cornell.edu/uscode/text/15/1681s-2">15 U.S.C. §1681s-2, responsibilities of furnishers (Cornell LII)</a></li>
+        <li><a href="https://www.consumerfinance.gov/ask-cfpb/how-long-does-negative-information-remain-on-my-credit-report-en-323/">How long negative information stays on a credit report (CFPB)</a></li>
+      </ul>
+    </section>
+
+    <p class="hint">Last updated <time datetime="2026-12-24">24 December 2026</time></p>
+  </article>
+  </main>
+  <footer class="bx-foot">Banrox Open · Apache-2.0 · Educational tool, not legal advice. Banrox is not a consumer reporting agency.</footer>
+</div>
+
+<script type="module">
+import { timeline, parseHistory, purgeDate, PERIODS } from '../src/index.js';
+
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const fail = (e) => { $('out').innerHTML = `<p class="msg err" role="alert">${esc(e.message)}</p>`; };
+$('asof').value = new Date().toISOString().slice(0, 10);
+const others = Object.entries(PERIODS).filter(([id]) => !['collection', 'chargeoff', 'late'].includes(id));
+$('type').innerHTML = others.map(([id, p]) => `<option value="${id}">${esc(p.label)}</option>`).join('');
+const hintFrom = () => { $('from-hint').textContent = `From the ${PERIODS[$('type').value].from ?? 'date of the item'}.`; };
+$('type').addEventListener('change', hintFrom); hintFrom();
+
+$('form').addEventListener('submit', (e) => {
+  e.preventDefault();
+  try {
+    const hist = parseHistory($('history').value);
+    const t = timeline(hist, { dueDay: Number($('dueday').value) || 1, dofd: $('dofd').value || undefined, asOf: $('asof').value || undefined });
+    const cls = (r) => (['CO', 'CL'].includes(r.status) ? 'bad' : r.status === 'OK' ? '' : 'late') + (t.runStart && r.month >= t.runStart && r.month <= t.terminal.month ? ' run' : '');
+    const verdict = t.stillReportable === null || t.asOf === undefined ? '' : `<p class="${t.stillReportable ? 'bx-warn' : 'bx-ok'}">As of ${t.asOf}: ${t.stillReportable ? 'still inside the reporting period' : 'past the reporting period; it should not appear'}.</p>`;
+    $('out').innerHTML = `
+      <div class="grid" role="list" aria-label="Payment history">${hist.map((r) => `<div class="m ${cls(r)}" role="listitem">${r.month}<b>${r.status}</b></div>`).join('')}</div>
+      <div class="c">Date of first delinquency${t.dofd ? (t.dofdEstimated ? ' (estimated)' : ' (given)') : ''}</div>
+      <div class="big">${t.dofd ?? 'None'}</div>
+      ${t.item ? `<p>Must stop being reported on <strong>${t.item.purge}</strong>.</p>${verdict}` : '<p>No charge-off or collection in this history.</p>'}
+      ${t.events.length ? `<ol class="tl">${t.events.map((ev) => `<li class="${/stop being|began/.test(ev.label) ? 'key' : ''}"><div class="d">${ev.date}</div>${esc(ev.label)}${ev.cite ? `<div class="c">${esc(ev.cite)}</div>` : ''}</li>`).join('')}</ol>` : ''}
+      ${t.warnings.map((w) => `<p class="msg">${esc(w)}</p>`).join('')}`;
+  } catch (err) { fail(err); }
+});
+
+$('item-form').addEventListener('submit', (e) => {
+  e.preventDefault();
+  try {
+    if (!$('idate').value) throw new Error('Enter a start date.');
+    const r = purgeDate($('type').value, $('idate').value, { solYears: Number($('sol').value) || undefined });
+    $('out').innerHTML = `<div class="c">${esc(r.label)}</div><div class="big">${r.purge ?? 'No time limit'}</div>
+      <p>${r.purge ? `Must stop being reported on ${r.purge}.` : ''} ${esc(r.cite)}</p>
+      ${r.note ? `<p class="msg">${esc(r.note)}</p>` : ''}`;
+  } catch (err) { fail(err); }
+});
+
+$('sample').addEventListener('click', () => {
+  $('history').value = '2019-04:OK 2019-05:30 2019-06:60 2019-07:OK 2019-08:OK\n2020-01:OK 2020-02:30 2020-03:60 2020-04:90\n2020-05:120 2020-06:150 2020-07:CO 2020-08:CO';
+  $('dueday').value = '15'; $('dofd').value = ''; $('asof').value = '2026-12-24';
+  $('form').requestSubmit();
+});
+</script>
+</body>
+</html>

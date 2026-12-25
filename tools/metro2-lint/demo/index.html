@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>metro2-lint: check a Metro 2 credit reporting file before it goes to the bureaus | Banrox Open</title>
+<meta name="description" content="Free open-source checker for Metro 2 credit reporting files. Finds wrong record lengths, bad dates, invalid codes and missing DOFD before you submit.">
+<!-- bx:seo -->
+<link rel="canonical" href="https://banrox.github.io/banrox-open/tools/metro2-lint/demo/">
+<meta name="robots" content="index,follow">
+<meta property="og:type" content="website"><meta property="og:site_name" content="Banrox Open">
+<meta property="og:title" content="metro2-lint: check a Metro 2 credit reporting file before it goes to the bureaus | Banrox Open"><meta property="og:description" content="Free open-source checker for Metro 2 credit reporting files. Finds wrong record lengths, bad dates, invalid codes and missing DOFD before you submit.">
+<meta property="og:url" content="https://banrox.github.io/banrox-open/tools/metro2-lint/demo/"><meta name="twitter:card" content="summary">
+<link rel="icon" href="https://banrox.github.io/banrox-open/assets/banrox-logo-header.svg" type="image/svg+xml">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://banrox.com/#organization","name":"Banrox Inc.","url":"https://banrox.com","logo":"https://banrox.github.io/banrox-open/assets/banrox-logo-header.svg","address":{"@type":"PostalAddress","streetAddress":"40 N Altadena Dr, Ste 105","addressLocality":"Pasadena","addressRegion":"CA","postalCode":"91107","addressCountry":"US"}},{"@type":"SoftwareApplication","@id":"https://banrox.github.io/banrox-open/tools/metro2-lint/demo/#app","name":"metro2-lint","description":"Free open-source checker for Metro 2 credit reporting files. Finds wrong record lengths, bad dates, invalid codes and missing DOFD before you submit.","url":"https://banrox.github.io/banrox-open/tools/metro2-lint/demo/","applicationCategory":"DeveloperApplication","operatingSystem":"Any (Node.js 20+, modern browser)","isAccessibleForFree":true,"license":"https://www.apache.org/licenses/LICENSE-2.0","dateModified":"2026-12-24","publisher":{"@id":"https://banrox.com/#organization"},"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"sameAs":"https://github.com/banrox/banrox-open/tree/main/tools/metro2-lint"},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Banrox Open","item":"https://banrox.github.io/banrox-open/"},{"@type":"ListItem","position":2,"name":"metro2-lint","item":"https://banrox.github.io/banrox-open/tools/metro2-lint/demo/"}]},{"@type":"FAQPage","mainEntity":[{"@type":"Question","name":"What is a Metro 2 file?","acceptedAnswer":{"@type":"Answer","text":"Metro 2 is the standard format lenders and other data furnishers use to send account information to the consumer credit bureaus. The format is published by the Consumer Data Industry Association in the Credit Reporting Resource Guide (CRRG)."}},{"@type":"Question","name":"Does this replace bureau testing or the CRRG?","acceptedAnswer":{"@type":"Answer","text":"No. It catches common mistakes early. The bureaus apply their own edits, and the current CRRG is the authority on field rules."}},{"@type":"Question","name":"Why is Date of First Delinquency so important?","acceptedAnswer":{"@type":"Answer","text":"Under the Fair Credit Reporting Act, most negative information can be reported for seven years, and that period is measured from the date of first delinquency. A missing or wrong DOFD can keep negative data on a report too long or drop it too early."}},{"@type":"Question","name":"Does it check appended segments such as J1, J2 or K1?","acceptedAnswer":{"@type":"Answer","text":"No. It checks the header, the 426-character Base Segment and the trailer. Records with appended segments are accepted when the Record Descriptor Word matches their length, but the segments themselves are not checked."}},{"@type":"Question","name":"Is my file sent anywhere?","acceptedAnswer":{"@type":"Answer","text":"No. The demo runs in your browser and the command-line tool runs on your machine."}}]}]}</script>
+<!-- /bx:seo -->
+<link rel="stylesheet" href="../../../assets/banrox.css">
+<style>
+  .bx-row{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+  .bx-upload{position:relative;display:inline-flex;align-items:center;font:600 14px var(--font);color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:12px 18px;cursor:pointer;margin:0}
+  .bx-upload:focus-within{outline:2px solid var(--brand-bright);outline-offset:2px}
+  .bx-upload input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%}
+  button:active,.bx-upload:active{transform:translateY(1px)}
+  button.bx-ghost:hover,.bx-upload:hover{color:var(--ink);border-color:var(--subtle)}
+  article>section{margin-top:44px}
+  h3{font-size:16px;margin:20px 0 4px}
+  article p,article li{color:var(--muted);max-width:68ch}
+  article ul{padding-left:20px}
+  .bx-stats{display:flex;flex-wrap:wrap;gap:8px 20px;margin:16px 0 12px;font-weight:600}
+  .bx-scroll{overflow-x:auto;border:1px solid var(--line);border-radius:10px}
+  .bx-scroll th,.bx-scroll td{white-space:nowrap}
+  .bx-scroll td.msg{white-space:normal;min-width:260px}
+  .bx-empty{color:var(--subtle);margin:16px 0 0}
+  textarea{white-space:pre;overflow-x:auto}
+  @media (max-width:640px){.bx-wrap{padding:20px 16px 48px}.bx-top{margin-bottom:28px}table{font-size:13px}}
+</style>
+</head>
+<body>
+<div class="bx-wrap">
+  <header class="bx-top"><a class="bx-home" href="../../../"><img src="../../../assets/banrox-logo-header.svg" alt="Banrox" width="112" height="24"><span class="bx-name">Open</span></a><span class="bx-tag">metro2-lint</span></header>
+  <main>
+  <article>
+    <h1>metro2-<em>lint</em></h1>
+    <p class="bx-lede">metro2-lint is a free, open-source tool that checks a lender's monthly Metro 2 credit reporting file for format and data mistakes before the file is sent to the credit bureaus.</p>
+
+    <section aria-labelledby="checks">
+      <h2 id="checks">What it checks</h2>
+      <ul>
+        <li>Header record first, trailer record last, and the trailer's base record count matches the file.</li>
+        <li>Every record is at least 426 characters and its Record Descriptor Word matches its real length. Files with or without line breaks are read.</li>
+        <li>Numeric fields hold only digits, and every date is a real MMDDYYYY date.</li>
+        <li>Dates opened, closed, last paid and first delinquent are not later than the Date of Account Information, and DOFD is not before Date Opened.</li>
+        <li>Valid codes for Account Status, Portfolio Type, Payment Rating, Payment History Profile, Compliance Condition, ECOA, Terms Frequency, Generation, Address Indicator, Residence Code and state. Account Type, Special Comment and Consumer Information Indicator codes outside the tool's list give a warning.</li>
+        <li>Date of First Delinquency is present when the Account Status is delinquent or derogatory (71 to 97), and flagged when reported on a current account.</li>
+        <li>Amount Past Due agrees with the status, paid statuses carry a zero balance, Payment Rating is present for 05, 13, 65, 88, 89, 94 and 95, and charge-offs (64, 97) carry an Original Charge-off Amount.</li>
+        <li>Terms Duration is REV for revolving, LOC for lines of credit and a payment count for installment and mortgage accounts.</li>
+        <li>Duplicate account numbers, blank names and addresses, bad zip codes, and Social Security Numbers that are missing or in never-issued ranges.</li>
+      </ul>
+    </section>
+
+    <section aria-labelledby="try">
+      <h2 id="try">Check a file</h2>
+      <div class="bx-card">
+        <label for="input">Metro 2 file, character format (one 426-character record per line)</label>
+        <textarea id="input" spellcheck="false" autocomplete="off" aria-describedby="input-help"></textarea>
+        <p id="input-help" class="bx-empty" style="margin-top:8px">The file is checked in your browser and is not uploaded anywhere. Use test data, not real consumer files.</p>
+        <div class="bx-row">
+          <button type="button" id="run">Check file</button>
+          <button type="button" class="bx-ghost" id="sample">Load sample</button>
+          <label class="bx-upload">Upload file<input type="file" id="file" accept=".txt,.dat,.m2,text/plain"></label>
+        </div>
+      </div>
+      <div id="results" aria-live="polite"><p class="bx-empty">Paste a file, upload one, or load the sample to see results.</p></div>
+    </section>
+
+    <section aria-labelledby="use">
+      <h2 id="use">How to use it</h2>
+      <p>From the command line (Node 20 or later). Exit code is 1 when errors are found, so it can stop a build.</p>
+      <pre><code>node tools/metro2-lint/bin/cli.js october.m2
+node tools/metro2-lint/bin/cli.js october.m2 --json
+cat october.m2 | node tools/metro2-lint/bin/cli.js</code></pre>
+      <p>As a library:</p>
+      <pre><code>import { lint } from '@banrox/metro2-lint';
+
+const result = lint(fileText);
+// { records, errors, warnings, issues: [{ line, severity, code, field, positions, message }] }</code></pre>
+    </section>
+
+    <section aria-labelledby="faq">
+      <h2 id="faq">Frequently asked questions</h2>
+      <h3>What is a Metro 2 file?</h3>
+      <p>Metro 2 is the standard format lenders and other data furnishers use to send account information to the consumer credit bureaus. The format is published by the Consumer Data Industry Association in the Credit Reporting Resource Guide (CRRG).</p>
+      <h3>Does this replace bureau testing or the CRRG?</h3>
+      <p>No. It catches common mistakes early. The bureaus apply their own edits, and the current CRRG is the authority on field rules.</p>
+      <h3>Why is Date of First Delinquency so important?</h3>
+      <p>Under the Fair Credit Reporting Act, most negative information can be reported for seven years, and that period is measured from the date of first delinquency. A missing or wrong DOFD can keep negative data on a report too long or drop it too early.</p>
+      <h3>Does it check appended segments such as J1, J2 or K1?</h3>
+      <p>No. It checks the header, the 426-character Base Segment and the trailer. Records with appended segments are accepted when the Record Descriptor Word matches their length, but the segments themselves are not checked.</p>
+      <h3>Is my file sent anywhere?</h3>
+      <p>No. The demo runs in your browser and the command-line tool runs on your machine.</p>
+    </section>
+
+    <section aria-labelledby="sources">
+      <h2 id="sources">Sources</h2>
+      <ul>
+        <li><a href="https://www.cdiaonline.org/resources/furnishers-of-data-overview/">CDIA: Metro 2 format and CRRG overview for data furnishers</a></li>
+        <li><a href="https://www.law.cornell.edu/uscode/text/15/1681s-2">15 U.S.C. 1681s-2, responsibilities of furnishers of information</a></li>
+        <li><a href="https://www.law.cornell.edu/uscode/text/15/1681c">15 U.S.C. 1681c, reporting periods for negative information</a></li>
+        <li><a href="https://www.ecfr.gov/current/title-12/chapter-X/part-1022/subpart-E">12 CFR Part 1022, Subpart E (Regulation V), duties of furnishers</a></li>
+        <li><a href="https://www.consumerfinance.gov/compliance/compliance-resources/other-applicable-requirements/fair-credit-reporting-act/">CFPB Fair Credit Reporting Act compliance resources</a></li>
+      </ul>
+      <p>Last updated <time datetime="2026-12-24">24 December 2026</time>.</p>
+    </section>
+  </article>
+  </main>
+  <footer class="bx-foot">Banrox Open · Apache-2.0 · Educational tool, not legal advice. Banrox is not a consumer reporting agency.</footer>
+</div>
+<script type="module">
+  import { lint, sampleFile } from '../src/index.js';
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+
+  function run() {
+    const text = $('input').value;
+    if (!text.trim()) { $('results').innerHTML = '<p class="bx-empty">Nothing to check yet. Paste a file or load the sample.</p>'; return; }
+    const r = lint(text);
+    const rows = r.issues.map((i) => `<tr><td>${i.line}</td><td class="${i.severity === 'error' ? 'bx-err' : 'bx-warn'}">${i.severity === 'error' ? 'Error' : 'Warning'}</td><td>${esc(i.field)}</td><td>${esc(i.positions)}</td><td class="msg">${esc(i.message)}</td></tr>`).join('');
+    $('results').innerHTML = `
+      <p class="bx-stats"><span>${r.records} base records</span><span class="bx-err">${r.errors} errors</span><span class="bx-warn">${r.warnings} warnings</span></p>
+      ${r.issues.length ? `<div class="bx-scroll" role="region" aria-label="Issues found" tabindex="0"><table>
+        <caption class="bx-empty" style="text-align:left;padding:8px 10px;margin:0">Issues by line</caption>
+        <thead><tr><th scope="col">Line</th><th scope="col">Severity</th><th scope="col">Field</th><th scope="col">Positions</th><th scope="col">What is wrong</th></tr></thead>
+        <tbody>${rows}</tbody></table></div>` : '<p class="bx-ok">No issues found.</p>'}`;
+  }
+  $('run').addEventListener('click', run);
+  $('sample').addEventListener('click', () => { $('input').value = sampleFile(); run(); });
+  $('file').addEventListener('change', async (e) => { const f = e.target.files[0]; if (f) { $('input').value = await f.text(); run(); } });
+</script>
+</body>
+</html>

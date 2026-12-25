@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>credit-fixtures: synthetic Metro 2 files and credit reports for testing | Banrox Open</title>
+<meta name="description" content="Free generator of seeded, synthetic Metro 2 files and consumer credit reports for testing credit software. No real people: every SSN starts with 666.">
+<!-- bx:seo -->
+<link rel="canonical" href="https://banrox.github.io/banrox-open/tools/credit-fixtures/demo/">
+<meta name="robots" content="index,follow">
+<meta property="og:type" content="website"><meta property="og:site_name" content="Banrox Open">
+<meta property="og:title" content="credit-fixtures: synthetic Metro 2 files and credit reports for testing | Banrox Open"><meta property="og:description" content="Free generator of seeded, synthetic Metro 2 files and consumer credit reports for testing credit software. No real people: every SSN starts with 666.">
+<meta property="og:url" content="https://banrox.github.io/banrox-open/tools/credit-fixtures/demo/"><meta name="twitter:card" content="summary">
+<link rel="icon" href="https://banrox.github.io/banrox-open/assets/banrox-logo-header.svg" type="image/svg+xml">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://banrox.com/#organization","name":"Banrox Inc.","url":"https://banrox.com","logo":"https://banrox.github.io/banrox-open/assets/banrox-logo-header.svg","address":{"@type":"PostalAddress","streetAddress":"40 N Altadena Dr, Ste 105","addressLocality":"Pasadena","addressRegion":"CA","postalCode":"91107","addressCountry":"US"}},{"@type":"SoftwareApplication","@id":"https://banrox.github.io/banrox-open/tools/credit-fixtures/demo/#app","name":"credit-fixtures","description":"Free generator of seeded, synthetic Metro 2 files and consumer credit reports for testing credit software. No real people: every SSN starts with 666.","url":"https://banrox.github.io/banrox-open/tools/credit-fixtures/demo/","applicationCategory":"DeveloperApplication","operatingSystem":"Any (Node.js 20+, modern browser)","isAccessibleForFree":true,"license":"https://www.apache.org/licenses/LICENSE-2.0","dateModified":"2026-12-24","publisher":{"@id":"https://banrox.com/#organization"},"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"sameAs":"https://github.com/banrox/banrox-open/tree/main/tools/credit-fixtures"},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Banrox Open","item":"https://banrox.github.io/banrox-open/"},{"@type":"ListItem","position":2,"name":"credit-fixtures","item":"https://banrox.github.io/banrox-open/tools/credit-fixtures/demo/"}]},{"@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Is any of this data real?","acceptedAnswer":{"@type":"Answer","text":"No. Names, lenders, streets and cities are invented, SSNs use the never-issued 666 area number, and phone numbers use the 555-0100 to 555-0199 range reserved for fictional use."}},{"@type":"Question","name":"Can I submit these files to a credit bureau?","acceptedAnswer":{"@type":"Answer","text":"No. They are for testing your own software. Bureau test environments have their own onboarding rules and test data requirements."}},{"@type":"Question","name":"How closely does the output follow Metro 2?","acceptedAnswer":{"@type":"Answer","text":"Base Segment field positions and common status codes follow the public description of the CDIA Metro 2 Format. Header and trailer records carry only key fields. Check everything against the current Credit Reporting Resource Guide before relying on it."}},{"@type":"Question","name":"Why use a seed?","acceptedAnswer":{"@type":"Answer","text":"A seed makes the output repeatable, so a test that fails on seed 7 fails the same way every time and can be shared with a colleague."}}]}]}</script>
+<!-- /bx:seo -->
+<link rel="stylesheet" href="../../../assets/banrox.css">
+<style>
+  .opts{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
+  .help{font-size:12px;color:var(--subtle);margin:6px 0 0}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:16px}
+  .tabs{display:flex;gap:6px;margin:0 0 14px;flex-wrap:wrap}
+  .tabs button{background:transparent;border:1px solid var(--line);color:var(--muted)}
+  .tabs button[aria-selected="true"]{background:var(--brand);border-color:var(--brand);color:#fff}
+  .scroll{overflow-x:auto}
+  td.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+  pre.raw{max-height:420px;white-space:pre}
+  .empty{color:var(--subtle);margin:0}
+  button:active{transform:translateY(1px)}
+  @media (max-width:860px){.opts{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  @media (max-width:640px){.bx-wrap{padding:24px 16px 48px}}
+  @media (prefers-reduced-motion:reduce){button:active{transform:none}}
+</style>
+</head>
+<body>
+<div class="bx-wrap">
+  <header class="bx-top"><a class="bx-home" href="../../../"><img src="../../../assets/banrox-logo-header.svg" alt="Banrox" width="112" height="24"><span class="bx-name">Open</span></a><span class="bx-tag">credit-fixtures</span></header>
+
+  <main>
+  <article>
+    <h1>Credit <em>fixtures</em></h1>
+    <p class="bx-lede">credit-fixtures is a free, open-source generator of realistic, fully synthetic Metro 2 files and consumer credit reports for testing credit software.</p>
+
+    <section aria-labelledby="does">
+      <h2 id="does">What it does</h2>
+      <ul>
+        <li>Generates Metro 2 Base Segment records (426-character character format) with a header and trailer, for credit cards, auto loans, unsecured loans and mortgages.</li>
+        <li>Makes each account internally consistent: delinquent statuses carry a past due amount, a date of first delinquency and a matching payment history; charge-offs carry an original charge-off amount; paid accounts have a zero balance and a close date.</li>
+        <li>Rolls the same accounts forward month by month with only logical changes (payments, one bucket of aging, cures, payoffs, charge-off at 180 days), so two months make a clean pair for testing a month-over-month comparison.</li>
+        <li>Generates a consumer credit report as JSON (personal information, tradelines, inquiries and occasional bankruptcy records) and as plain text in a labeled layout.</li>
+        <li>Is fully seeded: the same seed always gives the same output.</li>
+        <li>Uses only invented people, lenders and addresses. Every SSN starts with 666, which the Social Security Administration never issues, and phone numbers use the 555-01xx range set aside for fiction.</li>
+      </ul>
+    </section>
+
+    <section aria-labelledby="tool">
+      <h2 id="tool">Generate test data</h2>
+      <div class="bx-card">
+        <div class="opts">
+          <div><label for="kind">Output</label><select id="kind"><option value="metro2">Metro 2 file</option><option value="report">Credit report</option></select></div>
+          <div><label for="seed">Seed</label><input id="seed" type="number" inputmode="numeric" min="0" value="1"></div>
+          <div><label for="count">Accounts</label><input id="count" type="number" inputmode="numeric" min="1" max="5000" value="12" aria-describedby="count-help"><p class="help" id="count-help">Up to 5,000 in the browser</p></div>
+          <div><label for="asof">As of</label><input id="asof" type="date" value="2026-11-30"></div>
+          <div><label for="month">Month</label><input id="month" type="number" inputmode="numeric" min="1" max="60" value="1" aria-describedby="month-help"><p class="help" id="month-help">2 rolls forward one month</p></div>
+        </div>
+        <p class="help" id="err" role="alert"></p>
+        <div class="row">
+          <button type="button" id="run">Generate</button>
+          <button type="button" class="bx-ghost" id="sample">Load sample</button>
+          <button type="button" class="bx-ghost" id="dl" disabled>Download</button>
+        </div>
+      </div>
+      <div class="bx-card" style="margin-top:20px" id="out" aria-live="polite">
+        <p class="empty">Pick options and generate, or load the sample: 12 accounts as of 30 November 2026.</p>
+      </div>
+    </section>
+
+    <section aria-labelledby="use">
+      <h2 id="use">How to use it</h2>
+      <p>From the command line (Node 20 or later, no dependencies):</p>
+      <pre><code>node tools/credit-fixtures/bin/cli.js metro2 --seed 7 --count 500 &gt; november.txt
+node tools/credit-fixtures/bin/cli.js metro2 --seed 7 --count 500 --month 2 &gt; december.txt
+node tools/credit-fixtures/bin/cli.js report --seed 3 --json</code></pre>
+      <p>As a library:</p>
+      <pre><code>import { generateAccounts, nextMonth, formatMetro2File, generateReport, formatReportText } from '@banrox/credit-fixtures';
+
+const november = generateAccounts({ seed: 7, count: 500, asOf: '2026-11-30' });
+const december = nextMonth(november, { seed: 8 });
+const file = formatMetro2File(december);
+const report = generateReport({ seed: 3 });</code></pre>
+    </section>
+
+    <section aria-labelledby="faq">
+      <h2 id="faq">Frequently asked questions</h2>
+      <h3>Is any of this data real?</h3>
+      <p>No. Names, lenders, streets and cities are invented, SSNs use the never-issued 666 area number, and phone numbers use the 555-0100 to 555-0199 range reserved for fictional use.</p>
+      <h3>Can I submit these files to a credit bureau?</h3>
+      <p>No. They are for testing your own software. Bureau test environments have their own onboarding rules and test data requirements.</p>
+      <h3>How closely does the output follow Metro 2?</h3>
+      <p>Base Segment field positions and common status codes follow the public description of the CDIA Metro 2 Format. Header and trailer records carry only key fields. Check everything against the current Credit Reporting Resource Guide before relying on it.</p>
+      <h3>Why use a seed?</h3>
+      <p>A seed makes the output repeatable, so a test that fails on seed 7 fails the same way every time and can be shared with a colleague.</p>
+    </section>
+
+    <section aria-labelledby="sources">
+      <h2 id="sources">Sources</h2>
+      <ul>
+        <li><a href="https://www.cdiaonline.org/">Consumer Data Industry Association (CDIA)</a>, publisher of the Metro 2 Format and the Credit Reporting Resource Guide</li>
+        <li><a href="https://www.ssa.gov/employer/randomization.html">Social Security Administration: SSN randomization (666 is never assigned)</a></li>
+        <li><a href="https://www.law.cornell.edu/uscode/text/15/1681s-2">15 U.S.C. 1681s-2: responsibilities of furnishers (FCRA section 623)</a></li>
+        <li><a href="https://www.consumerfinance.gov/consumer-tools/credit-reports-and-scores/">CFPB: credit reports and scores</a></li>
+      </ul>
+      <p>Last updated <time datetime="2026-12-24">24 December 2026</time></p>
+    </section>
+  </article>
+  </main>
+
+  <footer class="bx-foot">Banrox Open · Apache-2.0 · Educational tool, not legal advice. Banrox is not a consumer reporting agency.</footer>
+</div>
+
+<script type="module">
+import { generateAccounts, nextMonth, formatMetro2File, generateReport, formatReportText, STATUS } from '../src/index.js';
+
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const money = (n) => '$' + Math.round(n).toLocaleString('en-US');
+let out = null, view = 'table';
+
+function int(id, min, max) {
+  const n = Number($(id).value);
+  if (!Number.isInteger(n) || n < min || n > max) throw new Error(`${$(id).labels[0].textContent} must be a whole number from ${min} to ${max}.`);
+  return n;
+}
+
+function run() {
+  $('err').textContent = '';
+  try {
+    const seed = int('seed', 0, 2 ** 32 - 1), asOf = $('asof').value || '2026-11-30';
+    if ($('kind').value === 'metro2') {
+      let recs = generateAccounts({ seed, count: int('count', 1, 5000), asOf });
+      for (let m = 1; m < int('month', 1, 60); m++) recs = nextMonth(recs, { seed: seed + m });
+      out = { kind: 'metro2', recs, text: formatMetro2File(recs), name: `metro2-seed${seed}-${recs[0].dateAccountInfo}.txt` };
+    } else {
+      const rep = generateReport({ seed, asOf });
+      out = { kind: 'report', rep, text: formatReportText(rep), json: JSON.stringify(rep, null, 2), name: `report-seed${seed}` };
+    }
+    $('dl').disabled = false;
+    render();
+  } catch (e) { $('err').innerHTML = `<span class="bx-err">${esc(e.message)}</span>`; }
+}
+
+function render() {
+  const views = out.kind === 'metro2' ? [['table', 'Accounts'], ['raw', 'Metro 2 file']] : [['table', 'Accounts'], ['raw', 'Report text'], ['json', 'JSON']];
+  if (!views.some(([v]) => v === view)) view = 'table';
+  let body;
+  if (view === 'table' && out.kind === 'metro2') {
+    const shown = out.recs.slice(0, 200);
+    body = `<div class="scroll"><table><thead><tr><th scope="col">Account</th><th scope="col">Consumer</th><th scope="col">Type</th><th scope="col">Status</th><th scope="col">Balance</th><th scope="col">DOFD</th><th scope="col">History</th></tr></thead><tbody>
+      ${shown.map((r) => `<tr><td><code>${esc(r.consumerAccountNumber)}</code></td><td>${esc(r.firstName)} ${esc(r.surname)}</td><td>${esc(r.product)}</td>
+        <td><code>${esc(r.accountStatus)}</code> ${esc(STATUS[r.accountStatus])}</td><td class="num">${money(r.currentBalance)}</td><td>${esc(r.dofd ?? '')}</td><td><code>${esc(r.paymentHistory.slice(0, 12))}</code></td></tr>`).join('')}
+      </tbody></table></div>${out.recs.length > 200 ? `<p class="help">Showing 200 of ${out.recs.length}. Download for the full file.</p>` : ''}`;
+  } else if (view === 'table') {
+    body = `<p style="margin:0 0 10px">${esc(out.rep.consumer.name)}, SSN ${esc(out.rep.consumer.ssn)}</p><div class="scroll"><table><thead><tr><th scope="col">Creditor</th><th scope="col">Type</th><th scope="col">Status</th><th scope="col">Balance</th><th scope="col">Opened</th></tr></thead><tbody>
+      ${out.rep.tradelines.map((t) => `<tr><td>${esc(t.creditor)}</td><td>${esc(t.accountType)}</td><td>${esc(t.status)}</td><td class="num">${money(t.balance)}</td><td>${esc(t.dateOpened)}</td></tr>`).join('')}
+      </tbody></table></div><p class="help">${out.rep.inquiries.length} inquiries, ${out.rep.publicRecords.length} public records.</p>`;
+  } else body = `<pre class="raw">${esc(view === 'json' ? out.json : out.text)}</pre>`;
+  $('out').innerHTML = `<div class="tabs" role="tablist" aria-label="Output view">${views.map(([v, l]) => `<button type="button" role="tab" id="v-${v}" aria-selected="${v === view}" aria-controls="vpanel">${l}</button>`).join('')}</div>
+    <div id="vpanel" role="tabpanel" aria-labelledby="v-${view}">${body}</div>`;
+  for (const [v] of views) $(`v-${v}`).addEventListener('click', () => { view = v; render(); $(`v-${v}`).focus(); });
+}
+
+$('dl').addEventListener('click', () => {
+  const json = out.kind === 'report' && view === 'json';
+  const url = URL.createObjectURL(new Blob([json ? out.json : out.text], { type: json ? 'application/json' : 'text/plain' }));
+  Object.assign(document.createElement('a'), { href: url, download: out.kind === 'report' ? out.name + (json ? '.json' : '.txt') : out.name }).click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+});
+$('run').addEventListener('click', run);
+$('sample').addEventListener('click', () => { Object.assign($('kind'), { value: 'metro2' }); $('seed').value = 1; $('count').value = 12; $('asof').value = '2026-11-30'; $('month').value = 1; view = 'table'; run(); });
+$('kind').addEventListener('change', () => { $('count').disabled = $('month').disabled = $('kind').value === 'report'; });
+</script>
+</body>
+</html>

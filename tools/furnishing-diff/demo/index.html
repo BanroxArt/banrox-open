@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>furnishing-diff: compare two months of Metro 2 files and flag bad changes | Banrox Open</title>
+<meta name="description" content="Free tool that compares last month's Metro 2 file with this month's and flags a changed DOFD, skipped delinquency buckets, rising closed balances and lost accounts.">
+<!-- bx:seo -->
+<link rel="canonical" href="https://banrox.github.io/banrox-open/tools/furnishing-diff/demo/">
+<meta name="robots" content="index,follow">
+<meta property="og:type" content="website"><meta property="og:site_name" content="Banrox Open">
+<meta property="og:title" content="furnishing-diff: compare two months of Metro 2 files and flag bad changes | Banrox Open"><meta property="og:description" content="Free tool that compares last month's Metro 2 file with this month's and flags a changed DOFD, skipped delinquency buckets, rising closed balances and lost accounts.">
+<meta property="og:url" content="https://banrox.github.io/banrox-open/tools/furnishing-diff/demo/"><meta name="twitter:card" content="summary">
+<link rel="icon" href="https://banrox.github.io/banrox-open/assets/banrox-logo-header.svg" type="image/svg+xml">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://banrox.com/#organization","name":"Banrox Inc.","url":"https://banrox.com","logo":"https://banrox.github.io/banrox-open/assets/banrox-logo-header.svg","address":{"@type":"PostalAddress","streetAddress":"40 N Altadena Dr, Ste 105","addressLocality":"Pasadena","addressRegion":"CA","postalCode":"91107","addressCountry":"US"}},{"@type":"SoftwareApplication","@id":"https://banrox.github.io/banrox-open/tools/furnishing-diff/demo/#app","name":"furnishing-diff","description":"Free tool that compares last month's Metro 2 file with this month's and flags a changed DOFD, skipped delinquency buckets, rising closed balances and lost accounts.","url":"https://banrox.github.io/banrox-open/tools/furnishing-diff/demo/","applicationCategory":"DeveloperApplication","operatingSystem":"Any (Node.js 20+, modern browser)","isAccessibleForFree":true,"license":"https://www.apache.org/licenses/LICENSE-2.0","dateModified":"2026-12-24","publisher":{"@id":"https://banrox.com/#organization"},"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"sameAs":"https://github.com/banrox/banrox-open/tree/main/tools/furnishing-diff"},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Banrox Open","item":"https://banrox.github.io/banrox-open/"},{"@type":"ListItem","position":2,"name":"furnishing-diff","item":"https://banrox.github.io/banrox-open/tools/furnishing-diff/demo/"}]},{"@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Why does a changed date of first delinquency matter?","acceptedAnswer":{"@type":"Answer","text":"The DOFD sets how long a negative item can stay on a consumer report, generally seven years under FCRA section 605. Moving it later re-ages the debt and keeps it on the report longer, which the FCRA prohibits."}},{"@type":"Question","name":"Which Metro 2 format does it read?","acceptedAnswer":{"@type":"Answer","text":"The 426-character fixed-width Base Segment in character format, with header and trailer records. Appended segments such as J1, J2, K1 or L1 are ignored, and packed format is not supported."}},{"@type":"Question","name":"Does every finding mean the file is wrong?","acceptedAnswer":{"@type":"Answer","text":"No. Some findings have legitimate reasons, such as a charge-off after bankruptcy or a corrected date of birth. Each one is a prompt to check the account against your system of record before you submit."}},{"@type":"Question","name":"How are accounts matched between months?","acceptedAnswer":{"@type":"Answer","text":"By Identification Number plus Consumer Account Number. When an account disappears and a new one appears with the same SSN, date opened and account type, it is flagged as a likely renumber that should have used the L1 segment."}},{"@type":"Question","name":"Is my data sent anywhere?","acceptedAnswer":{"@type":"Answer","text":"No. The demo and the library run locally, and the page makes no network requests with your input."}}]}]}</script>
+<!-- /bx:seo -->
+<link rel="stylesheet" href="../../../assets/banrox.css">
+<style>
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:14px}
+  .file{font-size:13px;color:var(--subtle);margin-top:8px}
+  .file input{padding:6px;font-size:13px}
+  textarea{white-space:pre;min-height:200px}
+  .counts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:0 0 18px}
+  .counts div{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px}
+  .counts strong{display:block;font-size:26px;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+  .counts span{font-size:13px;color:var(--subtle)}
+  .sev{display:inline-block;font-size:12px;font-weight:600;padding:2px 8px;border-radius:999px;text-transform:capitalize}
+  .sev-high{background:rgba(255,107,107,.16);color:var(--danger)}
+  .sev-medium{background:rgba(248,152,40,.16);color:var(--warning)}
+  .sev-low{background:rgba(38,75,255,.18);color:var(--ice)}
+  .sev-info{background:rgba(56,199,147,.14);color:var(--success)}
+  .scroll{overflow-x:auto}
+  td code{white-space:nowrap}
+  .empty{color:var(--subtle);margin:0}
+  .filter{display:flex;gap:10px;align-items:center;margin:0 0 12px}
+  .filter label{margin:0}
+  .filter select{width:auto}
+  button:active{transform:translateY(1px)}
+  @media (max-width:640px){.counts{grid-template-columns:repeat(2,minmax(0,1fr))}.bx-wrap{padding:24px 16px 48px}}
+  @media (prefers-reduced-motion:reduce){button:active{transform:none}}
+</style>
+</head>
+<body>
+<div class="bx-wrap">
+  <header class="bx-top"><a class="bx-home" href="../../../"><img src="../../../assets/banrox-logo-header.svg" alt="Banrox" width="112" height="24"><span class="bx-name">Open</span></a><span class="bx-tag">furnishing-diff</span></header>
+
+  <main>
+  <article>
+    <h1>Furnishing <em>diff</em></h1>
+    <p class="bx-lede">furnishing-diff is a free, open-source tool that compares this month's Metro 2 file with last month's and flags account changes a data furnisher should not make.</p>
+
+    <section aria-labelledby="checks">
+      <h2 id="checks">What it checks</h2>
+      <ul>
+        <li>Date of first delinquency (DOFD) that changed, was dropped while the account is still derogatory, or is missing on a status that needs one.</li>
+        <li>Date opened, account type, original charge-off amount or date closed that changed.</li>
+        <li>Delinquency that jumps more than one bucket in a month, a charge-off before 120 days past due, and paid or closed accounts that come back as active.</li>
+        <li>Balance that rises on a closed account or after charge-off, a paid status with a balance, and a current status with an amount past due.</li>
+        <li>Payment history that does not shift by exactly one month, and a date of account information that goes backward.</li>
+        <li>Accounts that vanished, accounts that look renumbered (same SSN, open date and type), new accounts, duplicates, and changed SSN or date of birth.</li>
+        <li>Fields that are not valid numbers or MMDDYYYY dates, and lines that are too short to be a 426-character Base Segment.</li>
+      </ul>
+    </section>
+
+    <section aria-labelledby="tool">
+      <h2 id="tool">Compare two files</h2>
+      <p class="bx-lede">Everything runs in your browser. Nothing is uploaded. Use synthetic or masked data unless you are on a secured machine.</p>
+      <div class="bx-grid">
+        <div class="bx-card">
+          <label for="prev">Last month's Metro 2 file</label>
+          <textarea id="prev" wrap="off" spellcheck="false" aria-describedby="prev-help"></textarea>
+          <div class="file" id="prev-help"><label for="prev-file">Or open a file</label><input type="file" id="prev-file" accept=".txt,.dat,.m2,text/plain"></div>
+        </div>
+        <div class="bx-card">
+          <label for="curr">This month's Metro 2 file</label>
+          <textarea id="curr" wrap="off" spellcheck="false" aria-describedby="curr-help"></textarea>
+          <div class="file" id="curr-help"><label for="curr-file">Or open a file</label><input type="file" id="curr-file" accept=".txt,.dat,.m2,text/plain"></div>
+        </div>
+      </div>
+      <div class="row">
+        <button type="button" id="run">Compare files</button>
+        <button type="button" class="bx-ghost" id="sample">Load sample</button>
+        <button type="button" class="bx-ghost" id="clear">Clear</button>
+      </div>
+
+      <div class="bx-card" style="margin-top:20px" aria-live="polite" id="out">
+        <p class="empty">Paste two files or load the sample, then compare. Each line should be a 426-character Base Segment; header and trailer records are recognized.</p>
+      </div>
+    </section>
+
+    <section aria-labelledby="use">
+      <h2 id="use">How to use it</h2>
+      <p>From the command line (Node 20 or later, no dependencies). The exit code is 1 when any high-severity finding is present, so it can stop a submission in a pipeline.</p>
+      <pre><code>node tools/furnishing-diff/bin/cli.js november.txt december.txt
+node tools/furnishing-diff/bin/cli.js november.txt december.txt --json --min-severity medium</code></pre>
+      <p>As a library:</p>
+      <pre><code>import { diffMetro2, parseMetro2 } from '@banrox/furnishing-diff';
+
+const result = diffMetro2(lastMonthText, thisMonthText);
+for (const f of result.findings) console.log(f.severity, f.rule, f.account, f.message);</code></pre>
+    </section>
+
+    <section aria-labelledby="faq">
+      <h2 id="faq">Frequently asked questions</h2>
+      <h3>Why does a changed date of first delinquency matter?</h3>
+      <p>The DOFD sets how long a negative item can stay on a consumer report, generally seven years under FCRA section 605. Moving it later re-ages the debt and keeps it on the report longer, which the FCRA prohibits.</p>
+      <h3>Which Metro 2 format does it read?</h3>
+      <p>The 426-character fixed-width Base Segment in character format, with header and trailer records. Appended segments such as J1, J2, K1 or L1 are ignored, and packed format is not supported.</p>
+      <h3>Does every finding mean the file is wrong?</h3>
+      <p>No. Some findings have legitimate reasons, such as a charge-off after bankruptcy or a corrected date of birth. Each one is a prompt to check the account against your system of record before you submit.</p>
+      <h3>How are accounts matched between months?</h3>
+      <p>By Identification Number plus Consumer Account Number. When an account disappears and a new one appears with the same SSN, date opened and account type, it is flagged as a likely renumber that should have used the L1 segment.</p>
+      <h3>Is my data sent anywhere?</h3>
+      <p>No. The demo and the library run locally, and the page makes no network requests with your input.</p>
+    </section>
+
+    <section aria-labelledby="sources">
+      <h2 id="sources">Sources</h2>
+      <ul>
+        <li><a href="https://www.cdiaonline.org/">Consumer Data Industry Association (CDIA)</a>, publisher of the Metro 2 Format and the Credit Reporting Resource Guide</li>
+        <li><a href="https://www.law.cornell.edu/uscode/text/15/1681s-2">15 U.S.C. 1681s-2: responsibilities of furnishers (FCRA section 623)</a></li>
+        <li><a href="https://www.law.cornell.edu/uscode/text/15/1681c">15 U.S.C. 1681c: reporting periods for obsolete information (FCRA section 605)</a></li>
+        <li><a href="https://www.ecfr.gov/current/title-12/chapter-X/part-1022/subpart-E">12 CFR part 1022, subpart E: duties of furnishers (Regulation V)</a></li>
+        <li><a href="https://www.consumerfinance.gov/compliance/supervisory-guidance/">CFPB supervisory guidance</a></li>
+      </ul>
+      <p>Last updated <time datetime="2026-12-24">24 December 2026</time></p>
+    </section>
+  </article>
+  </main>
+
+  <footer class="bx-foot">Banrox Open · Apache-2.0 · Educational tool, not legal advice. Banrox is not a consumer reporting agency.</footer>
+</div>
+
+<script type="module">
+import { diffMetro2, SEVERITY } from '../src/index.js';
+import { generateAccounts, nextMonth, formatMetro2File } from '../../credit-fixtures/src/index.js';
+
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+let last = null;
+
+function sample() {
+  const m1 = generateAccounts({ seed: 7, count: 24 });
+  const m2 = nextMonth(m1, { seed: 8 });
+  const find = (pred) => m2.findIndex((r, i) => pred(r, m1[i]));
+  const dofd = find((r, p) => r.dofd && p.dofd);
+  if (dofd >= 0) m2[dofd].dofd = '2026-08-14';
+  const closed = find((r, p) => p.accountStatus === '13');
+  if (closed >= 0) m2[closed].currentBalance = 185;
+  const jump = find((r, p) => r.accountStatus === '11' && p.accountStatus === '11' && r.currentBalance > 0);
+  if (jump >= 0) Object.assign(m2[jump], { accountStatus: '80', amountPastDue: 3 * m2[jump].scheduledPayment, dofd: '2026-09-30' });
+  m2[1].dateOpened = '2018-06-01';
+  m2.splice(3, 1);
+  $('prev').value = formatMetro2File(m1);
+  $('curr').value = formatMetro2File(m2);
+  run();
+}
+
+function run() {
+  const a = $('prev').value, b = $('curr').value;
+  if (!a.trim() || !b.trim()) { $('out').innerHTML = '<p class="bx-warn">Add both files first: last month on the left, this month on the right.</p>'; return; }
+  last = diffMetro2(a, b);
+  render();
+}
+
+function render() {
+  const r = last, min = $('min')?.value ?? 'info';
+  const shown = r.findings.filter((f) => SEVERITY.indexOf(f.severity) <= SEVERITY.indexOf(min));
+  const errs = [...r.parseErrors.previous.map((e) => ['Last month', e]), ...r.parseErrors.current.map((e) => ['This month', e])];
+  const rows = shown.map((f) => `<tr>
+      <td><span class="sev sev-${f.severity}">${f.severity}</span></td>
+      <td><code>${esc(f.account)}</code><br><span style="color:var(--subtle);font-size:13px">${esc(f.name)}</span></td>
+      <td><strong style="font-weight:600">${esc(f.rule.replaceAll('_', ' ').toLowerCase())}</strong><br>${esc(f.message)}</td>
+      <td>${f.field ? `<code>${esc(f.field)}</code><br>${f.before == null ? `now ${esc(f.after ?? 'blank')}` : `${esc(f.before)} to ${esc(f.after ?? 'blank')}`}` : ''}</td></tr>`).join('');
+  $('out').innerHTML = `
+    <div class="counts" role="list">
+      ${SEVERITY.map((s) => `<div role="listitem"><strong class="${s === 'high' && r.counts.high ? 'bx-err' : ''}">${r.counts[s]}</strong><span>${s}</span></div>`).join('')}
+    </div>
+    <p style="margin:0 0 14px;color:var(--muted)">Last month ${r.previous.accounts} accounts (${esc(r.previous.activityDate ?? 'no date')}). This month ${r.current.accounts} accounts (${esc(r.current.activityDate ?? 'no date')}).</p>
+    <div class="filter"><label for="min">Show</label><select id="min">
+      ${SEVERITY.map((s, i) => `<option value="${s}" ${s === min ? 'selected' : ''}>${['High only', 'Medium and up', 'Low and up', 'Everything'][i]}</option>`).join('')}
+    </select></div>
+    ${shown.length ? `<div class="scroll"><table><caption class="file" style="text-align:left;caption-side:top">${shown.length} findings, most serious first</caption>
+      <thead><tr><th scope="col">Severity</th><th scope="col">Account</th><th scope="col">Finding</th><th scope="col">Change</th></tr></thead><tbody>${rows}</tbody></table></div>`
+      : `<p class="bx-ok" style="margin:0">No findings at this level. The month-over-month changes look logical.</p>`}
+    ${errs.length ? `<h3 style="font-size:16px;margin:20px 0 8px">Lines that could not be read</h3><ul>${errs.map(([w, e]) => `<li>${w}, line ${e.line}: ${esc(e.message)}</li>`).join('')}</ul>` : ''}`;
+  $('min').addEventListener('change', render);
+}
+
+function loadFile(input, target) {
+  input.addEventListener('change', async () => { const f = input.files[0]; if (f) $(target).value = new TextDecoder('latin1').decode(await f.arrayBuffer()); });
+}
+loadFile($('prev-file'), 'prev');
+loadFile($('curr-file'), 'curr');
+$('run').addEventListener('click', run);
+$('sample').addEventListener('click', sample);
+$('clear').addEventListener('click', () => { $('prev').value = $('curr').value = ''; last = null; $('out').innerHTML = '<p class="empty">Cleared. Paste two files or load the sample.</p>'; });
+</script>
+</body>
+</html>

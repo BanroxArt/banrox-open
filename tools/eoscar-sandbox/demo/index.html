@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>eoscar-sandbox: practice answering credit disputes like an ACDV | Banrox Open</title>
+<meta name="description" content="Free open-source practice tool: answer simulated automated credit disputes as a furnisher, choose verify, update or delete, and get feedback.">
+<!-- bx:seo -->
+<link rel="canonical" href="https://banrox.github.io/banrox-open/tools/eoscar-sandbox/demo/">
+<meta name="robots" content="index,follow">
+<meta property="og:type" content="website"><meta property="og:site_name" content="Banrox Open">
+<meta property="og:title" content="eoscar-sandbox: practice answering credit disputes like an ACDV | Banrox Open"><meta property="og:description" content="Free open-source practice tool: answer simulated automated credit disputes as a furnisher, choose verify, update or delete, and get feedback.">
+<meta property="og:url" content="https://banrox.github.io/banrox-open/tools/eoscar-sandbox/demo/"><meta name="twitter:card" content="summary">
+<link rel="icon" href="https://banrox.github.io/banrox-open/assets/banrox-logo-header.svg" type="image/svg+xml">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://banrox.com/#organization","name":"Banrox Inc.","url":"https://banrox.com","logo":"https://banrox.github.io/banrox-open/assets/banrox-logo-header.svg","address":{"@type":"PostalAddress","streetAddress":"40 N Altadena Dr, Ste 105","addressLocality":"Pasadena","addressRegion":"CA","postalCode":"91107","addressCountry":"US"}},{"@type":"SoftwareApplication","@id":"https://banrox.github.io/banrox-open/tools/eoscar-sandbox/demo/#app","name":"eoscar-sandbox","description":"Free open-source practice tool: answer simulated automated credit disputes as a furnisher, choose verify, update or delete, and get feedback.","url":"https://banrox.github.io/banrox-open/tools/eoscar-sandbox/demo/","applicationCategory":"DeveloperApplication","operatingSystem":"Any (Node.js 20+, modern browser)","isAccessibleForFree":true,"license":"https://www.apache.org/licenses/LICENSE-2.0","dateModified":"2026-12-24","publisher":{"@id":"https://banrox.com/#organization"},"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"sameAs":"https://github.com/banrox/banrox-open/tree/main/tools/eoscar-sandbox"},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Banrox Open","item":"https://banrox.github.io/banrox-open/"},{"@type":"ListItem","position":2,"name":"eoscar-sandbox","item":"https://banrox.github.io/banrox-open/tools/eoscar-sandbox/demo/"}]},{"@type":"FAQPage","mainEntity":[{"@type":"Question","name":"What is an ACDV?","acceptedAnswer":{"@type":"Answer","text":"An automated consumer dispute verification is the electronic form a credit bureau sends to the company that reported an account when a consumer disputes it. The company checks its records and sends back a response."}},{"@type":"Question","name":"What does a furnisher have to do when it gets a dispute from a bureau?","acceptedAnswer":{"@type":"Answer","text":"Under 15 U.S.C. §1681s-2(b) it must investigate, review everything the bureau sent, report the result, and modify, delete or block information that is inaccurate, incomplete or cannot be verified. It must finish within the bureau's reinvestigation period, normally 30 days."}},{"@type":"Question","name":"Are these the real e-OSCAR dispute and response codes?","acceptedAnswer":{"@type":"Answer","text":"No. The sandbox uses its own codes and plain-language outcomes for practice. Real codes and field formats come from the e-OSCAR system and the Metro 2 format guide, which this project does not reproduce."}},{"@type":"Question","name":"Is any of the case data real?","acceptedAnswer":{"@type":"Answer","text":"No. Every name, account number, address and date in the cases is made up."}}]}]}</script>
+<!-- /bx:seo -->
+<link rel="stylesheet" href="../../../assets/banrox.css">
+<style>
+  .skip{position:absolute;left:-9999px}.skip:focus{left:16px;top:16px;background:var(--brand);color:#fff;padding:8px 12px;border-radius:10px;z-index:10}
+  article>section{margin-top:56px}
+  article ul{padding-left:20px;color:var(--muted)}article li{margin:6px 0}
+  h3{font-size:16px;margin:20px 0 6px}
+  .tool{display:grid;gap:20px;grid-template-columns:1fr}
+  @media (min-width:900px){.tool{grid-template-columns:6fr 5fr}}
+  .field{margin-bottom:14px}.hint{font-size:12px;color:var(--subtle);margin-top:4px}
+  .pair{display:grid;gap:10px;grid-template-columns:1fr 1fr}
+  @media (max-width:420px){.pair{grid-template-columns:1fr}}
+  .actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:8px}
+  button{transition:transform .15s cubic-bezier(.16,1,.3,1),background .15s}button:hover{background:var(--brand-bright)}button.bx-ghost:hover{background:rgba(194,200,230,.08)}button:active{transform:translateY(1px) scale(.98)}
+  .empty{color:var(--subtle);border:1px dashed var(--line);border-radius:var(--r);padding:28px;text-align:center}
+  .acdv dl{display:grid;grid-template-columns:max-content 1fr;gap:4px 14px;margin:0;font-size:14px}
+  .acdv dt{color:var(--subtle)}.acdv dd{margin:0;font-family:var(--mono);font-size:13px;overflow-wrap:anywhere}
+  .acdv blockquote{margin:12px 0;padding:10px 14px;border-left:3px solid var(--brand);background:var(--surface);border-radius:0 10px 10px 0;color:var(--muted)}
+  .records{margin:0;padding-left:18px;color:var(--muted);font-size:14px}
+  fieldset{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:0 0 14px}
+  legend{font-size:13px;color:var(--muted);padding:0 4px}
+  .radio{display:flex;gap:8px;align-items:center;padding:6px 0;min-height:40px;font-size:14px}.radio input{width:auto;accent-color:var(--brand)}
+  .score{font:600 34px var(--mono);letter-spacing:-.02em}
+  .fb{padding-left:18px}.fb li{margin:6px 0}
+  .msg{margin:12px 0 0;padding:10px 12px;border-radius:10px;background:rgba(248,152,40,.1);font-size:14px}.msg.err{background:rgba(255,107,107,.1)}
+  pre code{white-space:pre-wrap}
+  [hidden]{display:none!important}
+  @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<div class="bx-wrap">
+  <header class="bx-top"><a class="bx-home" href="../../../"><img src="../../../assets/banrox-logo-header.svg" alt="Banrox" width="112" height="24"><span class="bx-name">Open</span></a><span class="bx-tag">eoscar-sandbox</span></header>
+  <main id="main">
+  <article>
+    <h1>Dispute response <em>sandbox</em></h1>
+    <p class="bx-lede">eoscar-sandbox is a free, open-source practice tool that shows a simulated automated credit dispute, lets you answer it as the furnisher, and explains whether your answer was right. It is not affiliated with, endorsed by or connected to e-OSCAR or its owners.</p>
+
+    <section>
+      <h2>What it does</h2>
+      <ul>
+        <li>Shows six synthetic dispute cases laid out like an automated consumer dispute verification (ACDV): the consumer's statement, identity, the data reported, attached documents and your own account records.</li>
+        <li>Tags each case with a sandbox dispute code (S01 to S06) for the type of complaint. These are practice codes, not the real e-OSCAR code list.</li>
+        <li>Lets you answer with one of four outcomes: verified as reported, updated, deleted, or deleted due to fraud.</li>
+        <li>For an update, lets you change the status, balance, date of first delinquency or one month of payment history.</li>
+        <li>Scores the answer out of 100 and explains why, including what each wrong choice would have done to the consumer's file.</li>
+      </ul>
+    </section>
+
+    <section aria-labelledby="try">
+      <h2 id="try">Try it</h2>
+      <div class="field" style="max-width:420px"><label for="pick">Case</label><select id="pick"></select></div>
+      <div class="tool">
+        <div class="bx-card acdv" id="case" aria-live="polite"><p class="empty">Choose a case to load the dispute.</p></div>
+        <div>
+          <form id="form" class="bx-card" novalidate>
+            <fieldset id="resp"><legend>Your response</legend></fieldset>
+            <div id="changes" hidden>
+              <p class="hint" style="margin-top:0">Fill in only the fields your records show are wrong.</p>
+              <div class="pair">
+                <div class="field"><label for="f-status">Account status</label>
+                  <select id="f-status"><option value="">No change</option><option>Current</option><option>Late</option><option>Paid</option><option>Closed</option><option>Charged off</option><option>Collection</option></select></div>
+                <div class="field"><label for="f-balance">Balance (USD)</label><input id="f-balance" inputmode="decimal"></div>
+              </div>
+              <div class="field"><label for="f-dofd">Date of first delinquency</label><input id="f-dofd" type="date"></div>
+              <div class="pair">
+                <div class="field"><label for="f-month">Payment history month</label><input id="f-month" type="month"></div>
+                <div class="field"><label for="f-mstatus">Status for that month</label>
+                  <select id="f-mstatus"><option value="">No change</option><option>OK</option><option>30</option><option>60</option><option>90</option><option>120</option></select></div>
+              </div>
+            </div>
+            <div class="actions"><button type="submit">Submit response</button></div>
+          </form>
+          <div class="bx-card" id="out" style="margin-top:16px" aria-live="polite"><p class="empty">Feedback shows here after you submit.</p></div>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2>How to use it</h2>
+      <h3>Command line</h3>
+      <pre><code>node tools/eoscar-sandbox/bin/cli.js list
+node tools/eoscar-sandbox/bin/cli.js show late-mark-error
+node tools/eoscar-sandbox/bin/cli.js answer late-mark-error --response update --set history.2025-09=OK</code></pre>
+      <h3>Library</h3>
+      <pre><code>import { SCENARIOS, grade } from '@banrox/eoscar-sandbox';
+
+const r = grade('paid-balance', { response: 'update', changes: { balance: 0, status: 'Paid' } });
+// { correct: true, score: 100, feedback: ['Correct.', '...'], expected: { ... } }</code></pre>
+    </section>
+
+    <section>
+      <h2>Frequently asked questions</h2>
+      <h3>What is an ACDV?</h3>
+      <p>An automated consumer dispute verification is the electronic form a credit bureau sends to the company that reported an account when a consumer disputes it. The company checks its records and sends back a response.</p>
+      <h3>What does a furnisher have to do when it gets a dispute from a bureau?</h3>
+      <p>Under 15 U.S.C. §1681s-2(b) it must investigate, review everything the bureau sent, report the result, and modify, delete or block information that is inaccurate, incomplete or cannot be verified. It must finish within the bureau's reinvestigation period, normally 30 days.</p>
+      <h3>Are these the real e-OSCAR dispute and response codes?</h3>
+      <p>No. The sandbox uses its own codes and plain-language outcomes for practice. Real codes and field formats come from the e-OSCAR system and the Metro 2 format guide, which this project does not reproduce.</p>
+      <h3>Is any of the case data real?</h3>
+      <p>No. Every name, account number, address and date in the cases is made up.</p>
+    </section>
+
+    <section>
+      <h2>Sources</h2>
+      <ul>
+        <li><a href="https://www.law.cornell.edu/uscode/text/15/1681s-2">15 U.S.C. §1681s-2, responsibilities of furnishers (Cornell LII)</a></li>
+        <li><a href="https://www.law.cornell.edu/uscode/text/15/1681i">15 U.S.C. §1681i, procedure in case of disputed accuracy (Cornell LII)</a></li>
+        <li><a href="https://www.ecfr.gov/current/title-12/chapter-X/part-1022/subpart-E">12 CFR Part 1022 Subpart E, duties of furnishers (eCFR)</a></li>
+        <li><a href="https://www.consumerfinance.gov/data-research/research-reports/key-dimensions-and-processes-in-the-u-s-credit-reporting-system/">Key dimensions and processes in the U.S. credit reporting system (CFPB, 2012)</a></li>
+      </ul>
+    </section>
+
+    <p class="hint">Last updated <time datetime="2026-12-24">24 December 2026</time></p>
+  </article>
+  </main>
+  <footer class="bx-foot">Banrox Open · Apache-2.0 · Educational tool, not legal advice. Banrox is not a consumer reporting agency.</footer>
+</div>
+
+<script type="module">
+import { SCENARIOS, DISPUTE_CODES, RESPONSES, getScenario, grade } from '../src/index.js';
+
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const money = (n) => `$${Number(n).toLocaleString('en-US')}`;
+
+$('pick').innerHTML = SCENARIOS.map((s) => `<option value="${s.id}">${s.acdv.code} · ${esc(s.title)}</option>`).join('');
+$('resp').insertAdjacentHTML('beforeend', Object.entries(RESPONSES).map(([k, v]) =>
+  `<label class="radio"><input type="radio" name="response" value="${k}"> ${esc(v)}</label>`).join(''));
+$('resp').addEventListener('change', () => { $('changes').hidden = $('form').response.value !== 'update'; });
+
+function show(id) {
+  const { acdv: a, records } = getScenario(id);
+  const rep = a.reported;
+  const rows = [['Account', rep.account], ['Type', rep.type], ['Status', rep.status], ['Balance', money(rep.balance)],
+    ...(rep.dofd ? [['First delinquency', rep.dofd]] : []),
+    ...(rep.history ? [['Payment history', Object.entries(rep.history).map(([m, s]) => `${m} ${s}`).join(', ')]] : [])];
+  $('case').innerHTML = `
+    <h3 style="margin-top:0">ACDV ${esc(a.control)} <span class="bx-chip">${a.code}</span></h3>
+    <p class="hint" style="margin-top:0">${esc(DISPUTE_CODES[a.code])}. Received ${a.received}, respond by ${a.responseDue}.</p>
+    <blockquote>${esc(a.statement)}</blockquote>
+    <h3>Consumer</h3>
+    <dl><dt>Name</dt><dd>${esc(a.consumer.name)}</dd><dt>Address</dt><dd>${esc(a.consumer.address)}</dd><dt>SSN</dt><dd>${a.consumer.ssn}</dd><dt>Date of birth</dt><dd>${a.consumer.dob}</dd></dl>
+    <h3>Reported to the bureau</h3>
+    <dl>${rows.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl>
+    <h3>Documents attached</h3>
+    <p style="margin:0;font-size:14px;color:var(--muted)">${a.documents.length ? a.documents.map(esc).join('; ') : 'None'}</p>
+    <h3>Your records</h3>
+    <ul class="records">${records.map((r) => `<li>${esc(r)}</li>`).join('')}</ul>`;
+  $('form').reset(); $('changes').hidden = true;
+  $('out').innerHTML = '<p class="empty">Feedback shows here after you submit.</p>';
+}
+
+$('pick').addEventListener('change', () => show($('pick').value));
+$('form').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const response = $('form').response.value;
+  if (!response) { $('out').innerHTML = '<p class="msg err" role="alert">Choose a response first.</p>'; return; }
+  const changes = { status: $('f-status').value, balance: $('f-balance').value.trim(), dofd: $('f-dofd').value };
+  if ($('f-month').value && $('f-mstatus').value) changes[`history.${$('f-month').value}`] = $('f-mstatus').value;
+  try {
+    const r = grade($('pick').value, { response, changes });
+    $('out').innerHTML = `<div class="score ${r.correct ? 'bx-ok' : r.score ? 'bx-warn' : 'bx-err'}">${r.score}<span style="font-size:16px;color:var(--subtle)">/100</span></div>
+      <ul class="fb">${r.feedback.map((f) => `<li>${esc(f)}</li>`).join('')}</ul>`;
+  } catch (err) { $('out').innerHTML = `<p class="msg err" role="alert">${esc(err.message)}</p>`; }
+});
+show(SCENARIOS[0].id);
+</script>
+</body>
+</html>

@@ -1,0 +1,12 @@
+{
+  "name": "@banrox/credit-fixtures",
+  "version": "0.1.0",
+  "description": "Seeded synthetic Metro 2 records and consumer credit reports for testing credit software.",
+  "type": "module",
+  "license": "Apache-2.0",
+  "main": "src/index.js",
+  "exports": "./src/index.js",
+  "bin": { "credit-fixtures": "bin/cli.js" },
+  "engines": { "node": ">=20" },
+  "scripts": { "test": "node --test \"test/*.test.js\"" }
+}

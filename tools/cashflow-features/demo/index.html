@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>cashflow-features: bank transactions to cash-flow underwriting numbers | Banrox Open</title>
+<meta name="description" content="Free open-source tool that turns bank transactions into cash-flow underwriting features: average daily balance, income, NSF and overdraft counts.">
+<!-- bx:seo -->
+<link rel="canonical" href="https://banrox.github.io/banrox-open/tools/cashflow-features/demo/">
+<meta name="robots" content="index,follow">
+<meta property="og:type" content="website"><meta property="og:site_name" content="Banrox Open">
+<meta property="og:title" content="cashflow-features: bank transactions to cash-flow underwriting numbers | Banrox Open"><meta property="og:description" content="Free open-source tool that turns bank transactions into cash-flow underwriting features: average daily balance, income, NSF and overdraft counts.">
+<meta property="og:url" content="https://banrox.github.io/banrox-open/tools/cashflow-features/demo/"><meta name="twitter:card" content="summary">
+<link rel="icon" href="https://banrox.github.io/banrox-open/assets/banrox-logo-header.svg" type="image/svg+xml">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://banrox.com/#organization","name":"Banrox Inc.","url":"https://banrox.com","logo":"https://banrox.github.io/banrox-open/assets/banrox-logo-header.svg","address":{"@type":"PostalAddress","streetAddress":"40 N Altadena Dr, Ste 105","addressLocality":"Pasadena","addressRegion":"CA","postalCode":"91107","addressCountry":"US"}},{"@type":"SoftwareApplication","@id":"https://banrox.github.io/banrox-open/tools/cashflow-features/demo/#app","name":"cashflow-features","description":"Free open-source tool that turns bank transactions into cash-flow underwriting features: average daily balance, income, NSF and overdraft counts.","url":"https://banrox.github.io/banrox-open/tools/cashflow-features/demo/","applicationCategory":"DeveloperApplication","operatingSystem":"Any (Node.js 20+, modern browser)","isAccessibleForFree":true,"license":"https://www.apache.org/licenses/LICENSE-2.0","dateModified":"2026-12-24","publisher":{"@id":"https://banrox.com/#organization"},"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"sameAs":"https://github.com/banrox/banrox-open/tree/main/tools/cashflow-features"},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Banrox Open","item":"https://banrox.github.io/banrox-open/"},{"@type":"ListItem","position":2,"name":"cashflow-features","item":"https://banrox.github.io/banrox-open/tools/cashflow-features/demo/"}]},{"@type":"FAQPage","mainEntity":[{"@type":"Question","name":"What is cash-flow underwriting?","acceptedAnswer":{"@type":"Answer","text":"It is judging a borrower's ability to repay from the money moving through their bank account, not only from a credit report. It can help people with thin or no credit files."}},{"@type":"Question","name":"How does it decide what counts as income?","acceptedAnswer":{"@type":"Answer","text":"It counts deposits whose description mentions payroll, salary, direct deposit, paycheck, wages or pay, and skips transfers, refunds, reversals, peer-to-peer payments and loan proceeds. Descriptions vary by bank, so check the result and adjust the patterns in the source if needed."}},{"@type":"Question","name":"What is an NSF event?","acceptedAnswer":{"@type":"Answer","text":"NSF means non-sufficient funds: the bank returned or declined an item because the balance was too low. The tool counts descriptions that mention NSF, insufficient funds or a returned item. Overdraft events are counted separately."}},{"@type":"Question","name":"Does my data leave the browser?","acceptedAnswer":{"@type":"Answer","text":"No. The demo runs the library in your browser and sends nothing anywhere."}}]}]}</script>
+<!-- /bx:seo -->
+<link rel="stylesheet" href="../../../assets/banrox.css">
+<style>
+  .skip{position:absolute;left:-9999px}.skip:focus{left:16px;top:16px;background:var(--brand);color:#fff;padding:8px 12px;border-radius:10px;z-index:10}
+  article>section{margin-top:56px}
+  article ul{padding-left:20px;color:var(--muted)}article li{margin:6px 0}
+  h3{font-size:16px;margin:20px 0 6px}
+  .tool{display:grid;gap:20px;grid-template-columns:1fr}.tool>*{min-width:0}
+  @media (min-width:900px){.tool{grid-template-columns:4fr 7fr}}
+  .field{margin-bottom:14px}.hint{font-size:12px;color:var(--subtle);margin-top:4px}
+  .actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:8px}
+  button{transition:transform .15s cubic-bezier(.16,1,.3,1),background .15s}button:hover{background:var(--brand-bright)}button.bx-ghost:hover{background:rgba(194,200,230,.08)}button:active{transform:translateY(1px) scale(.98)}
+  .empty{color:var(--subtle);border:1px dashed var(--line);border-radius:var(--r);padding:28px;text-align:center}
+  .stats{display:grid;gap:1px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));background:var(--line);border:1px solid var(--line);border-radius:12px;overflow:hidden;margin:0}
+  .stats div{background:var(--surface);padding:14px}
+  .stats dt{font-size:12px;color:var(--subtle)}
+  .stats dd{margin:4px 0 0;font:600 19px var(--mono);letter-spacing:-.02em}
+  .stats dd small{display:block;font:12px var(--font);color:var(--subtle);letter-spacing:0;margin-top:2px}
+  svg.spark{width:100%;height:90px;display:block;margin:6px 0 4px}
+  .scroll{overflow-x:auto}
+  td.n,th.n{text-align:right;font-family:var(--mono);font-size:13px;white-space:nowrap}
+  .msg{margin:8px 0 0;padding:10px 12px;border-radius:10px;background:rgba(255,107,107,.1);font-size:14px}
+  pre code{white-space:pre-wrap}
+  @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<div class="bx-wrap">
+  <header class="bx-top"><a class="bx-home" href="../../../"><img src="../../../assets/banrox-logo-header.svg" alt="Banrox" width="112" height="24"><span class="bx-name">Open</span></a><span class="bx-tag">cashflow-features</span></header>
+  <main id="main">
+  <article>
+    <h1>Cash-flow <em>features</em></h1>
+    <p class="bx-lede">cashflow-features is a free, open-source tool that turns a list of bank transactions into the numbers lenders use for cash-flow underwriting, such as average daily balance, estimated income, NSF and overdraft counts and balance volatility.</p>
+
+    <section>
+      <h2>What it does</h2>
+      <ul>
+        <li>Reads CSV or JSON with date, amount and description, plus an optional running balance.</li>
+        <li>Rebuilds an end-of-day balance for every calendar day in the period, including days with no activity.</li>
+        <li>Average daily balance, lowest and highest balance, and days ending with a negative balance.</li>
+        <li>Total inflow, outflow, net flow and expense ratio, plus a month-by-month breakdown.</li>
+        <li>Income estimate from deposits that look like pay (payroll, salary, direct deposit), excluding transfers and refunds, with a monthly figure, cadence and a regularity check.</li>
+        <li>NSF and overdraft event counts and the fees charged for them.</li>
+        <li>Balance volatility (standard deviation and coefficient of variation) and the spread of monthly net flow.</li>
+        <li>All money math in integer cents.</li>
+      </ul>
+    </section>
+
+    <section aria-labelledby="try">
+      <h2 id="try">Try it</h2>
+      <div class="tool">
+        <form id="form" class="bx-card" novalidate>
+          <div class="field">
+            <label for="tx">Transactions (CSV or JSON)</label>
+            <textarea id="tx" rows="12" spellcheck="false" aria-describedby="tx-hint"></textarea>
+            <div id="tx-hint" class="hint">Columns: date (YYYY-MM-DD), amount (credits positive, debits negative), description, optional balance. Data stays in your browser.</div>
+          </div>
+          <div class="field">
+            <label for="open">Opening balance</label>
+            <input id="open" inputmode="decimal" value="0.00" aria-describedby="open-hint">
+            <div id="open-hint" class="hint">Ignored when every row has a balance.</div>
+          </div>
+          <div class="actions">
+            <button type="submit">Compute features</button>
+            <button type="button" class="bx-ghost" id="sample">Load sample</button>
+          </div>
+        </form>
+        <div class="bx-card" id="out" aria-live="polite">
+          <p class="empty">Results show here. Press <strong>Load sample</strong> for 90 days of synthetic checking-account activity.</p>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2>How to use it</h2>
+      <h3>Command line</h3>
+      <pre><code>node tools/cashflow-features/bin/cli.js transactions.csv --opening 250.00
+node tools/cashflow-features/bin/cli.js transactions.json --json</code></pre>
+      <h3>Library</h3>
+      <pre><code>import { parseTransactions, features, fmt } from '@banrox/cashflow-features';
+
+const f = features(parseTransactions(csvText), { openingBalanceCents: 25000 });
+console.log(fmt(f.averageDailyBalanceCents), f.daysNegative, f.nsfCount, f.income.cadence);</code></pre>
+    </section>
+
+    <section>
+      <h2>Methods</h2>
+      <ul>
+        <li>End-of-day balance (EOD): the running balance after the last transaction of each day. Days with no activity carry the previous balance. With a balance column, EOD is the last balance shown that day and the opening balance is first balance - first amount.</li>
+        <li>Average daily balance = sum of EOD over every day in the period / number of days, rounded to the cent.</li>
+        <li>Days negative = count of days with EOD &lt; 0.</li>
+        <li>Expense ratio = total outflow / total inflow.</li>
+        <li>Monthly income estimate = identified income x 30.4375 / days in the period.</li>
+        <li>Income cadence from the mean gap between pay dates: up to 9 days weekly, up to 14.5 biweekly, up to 17 semimonthly, 26 to 35 monthly, otherwise irregular. Regular means at least 3 pay dates and a gap coefficient of variation of 0.2 or less.</li>
+        <li>Balance volatility = population standard deviation of EOD; CV = SD / |average daily balance|.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>Frequently asked questions</h2>
+      <h3>What is cash-flow underwriting?</h3>
+      <p>It is judging a borrower's ability to repay from the money moving through their bank account, not only from a credit report. It can help people with thin or no credit files.</p>
+      <h3>How does it decide what counts as income?</h3>
+      <p>It counts deposits whose description mentions payroll, salary, direct deposit, paycheck, wages or pay, and skips transfers, refunds, reversals, peer-to-peer payments and loan proceeds. Descriptions vary by bank, so check the result and adjust the patterns in the source if needed.</p>
+      <h3>What is an NSF event?</h3>
+      <p>NSF means non-sufficient funds: the bank returned or declined an item because the balance was too low. The tool counts descriptions that mention NSF, insufficient funds or a returned item. Overdraft events are counted separately.</p>
+      <h3>Does my data leave the browser?</h3>
+      <p>No. The demo runs the library in your browser and sends nothing anywhere.</p>
+    </section>
+
+    <section>
+      <h2>Sources</h2>
+      <ul>
+        <li><a href="https://www.ecfr.gov/current/title-12/chapter-X/part-1033">12 CFR Part 1033, Personal financial data rights (eCFR)</a></li>
+        <li><a href="https://www.ecfr.gov/current/title-12/chapter-X/part-1002">12 CFR Part 1002, Regulation B (eCFR)</a></li>
+        <li><a href="https://www.law.cornell.edu/uscode/text/15/1681a">FCRA definitions, 15 U.S.C. 1681a (Cornell LII)</a></li>
+      </ul>
+    </section>
+
+    <p class="hint">Last updated <time datetime="2026-12-24">24 December 2026</time></p>
+  </article>
+  </main>
+  <footer class="bx-foot">Banrox Open · Apache-2.0 · Educational tool, not legal advice. Banrox is not a consumer reporting agency.</footer>
+</div>
+
+<script type="module">
+import { parseTransactions, parseCents, features, fmt } from '../src/index.js';
+
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+// 90 days of synthetic activity from a seeded generator.
+function sample() {
+  let s = 4242;
+  const rnd = () => ((s = (s * 48271) % 2147483647) / 2147483647);
+  const out = ['date,amount,description'];
+  const day = (n) => new Date(Date.UTC(2026, 8, 1) + n * 86400000).toISOString().slice(0, 10);
+  for (let n = 0; n < 90; n++) {
+    const d = day(n), dom = Number(d.slice(8));
+    if (n % 14 === 4) out.push(`${d},1642.18,LARKSPUR DENTAL PAYROLL DIR DEP`);
+    if (dom === 1) out.push(`${d},-1150.00,RENT ORCHARD LANE APTS`);
+    if (dom === 9) out.push(`${d},-84.37,MERIDIAN ELECTRIC AUTOPAY`);
+    if (dom === 15) out.push(`${d},-212.00,HALVERSON AUTO LOAN`);
+    if (rnd() < 0.55) out.push(`${d},-${(8 + rnd() * 70).toFixed(2)},CORNER MARKET #${100 + Math.floor(rnd() * 80)}`);
+    if (n === 33) out.push(`${d},-260.00,TRANSFER TO SAVINGS`);
+  }
+  out.push(`${day(31)},-35.00,OVERDRAFT FEE`, `${day(32)},-34.00,NSF RETURNED ITEM FEE`, `${day(47)},120.00,TRANSFER FROM SAVINGS`);
+  return out.join('\n');
+}
+
+$('sample').addEventListener('click', () => { $('tx').value = sample(); $('open').value = '420.00'; run(); });
+$('form').addEventListener('submit', (e) => { e.preventDefault(); run(); });
+
+function spark(vals) {
+  const w = 600, h = 90, lo = Math.min(0, ...vals), hi = Math.max(0, ...vals), span = hi - lo || 1;
+  const y = (v) => (h - 4 - ((v - lo) / span) * (h - 8)).toFixed(1);
+  const pts = vals.map((v, i) => `${((i / Math.max(vals.length - 1, 1)) * w).toFixed(1)},${y(v)}`).join(' ');
+  return `<svg class="spark" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" role="img" aria-label="End-of-day balance over the period, from ${fmt(Math.min(...vals))} to ${fmt(Math.max(...vals))}">
+    <line x1="0" x2="${w}" y1="${y(0)}" y2="${y(0)}" stroke="rgba(194,200,230,.3)" stroke-dasharray="4 4" vector-effect="non-scaling-stroke"/>
+    <polyline points="${pts}" fill="none" stroke="#4a69f6" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>`;
+}
+
+function run() {
+  const out = $('out');
+  try {
+    if (!$('tx').value.trim()) throw new Error('Paste transactions first, or press Load sample.');
+    const f = features(parseTransactions($('tx').value), { openingBalanceCents: parseCents($('open').value || '0') });
+    const pct = (x) => (x == null ? '-' : (x * 100).toFixed(1) + '%');
+    const tile = (k, v, sub = '') => `<div><dt>${k}</dt><dd>${v}${sub ? `<small>${sub}</small>` : ''}</dd></div>`;
+    out.innerHTML = `
+      <h3 style="margin-top:0">${esc(f.period.start)} to ${esc(f.period.end)}</h3>
+      <p class="hint">${f.period.days} days, ${f.period.transactions} transactions. Balance from ${esc(f.period.balanceSource)}.</p>
+      ${spark(f.dailyBalancesCents)}
+      <dl class="stats">
+        ${tile('Average daily balance', fmt(f.averageDailyBalanceCents), `low ${fmt(f.minBalanceCents)}, high ${fmt(f.maxBalanceCents)}`)}
+        ${tile('Monthly income estimate', fmt(f.income.monthlyEstimateCents), `${f.income.deposits} deposits, ${f.income.cadence}${f.income.regular ? ', regular' : ''}`)}
+        ${tile('Days negative', `<span class="${f.daysNegative ? 'bx-warn' : 'bx-ok'}">${f.daysNegative}</span>`, `of ${f.period.days} days`)}
+        ${tile('NSF / overdraft', `${f.nsfCount} / ${f.overdraftCount}`, `fees ${fmt(f.feeCents)}`)}
+        ${tile('Expense ratio', pct(f.expenseRatio), `out ${fmt(f.outflowCents)}, in ${fmt(f.inflowCents)}`)}
+        ${tile('Balance volatility', fmt(f.balanceStdDevCents), `CV ${f.balanceCv == null ? '-' : f.balanceCv.toFixed(2)}`)}
+      </dl>
+      <h3>By month</h3>
+      <div class="scroll"><table>
+        <thead><tr><th scope="col">Month</th><th class="n" scope="col">Inflow</th><th class="n" scope="col">Outflow</th><th class="n" scope="col">Net</th></tr></thead>
+        <tbody>${f.monthly.map((m) => `<tr><th scope="row">${m.month}</th><td class="n">${fmt(m.inflowCents)}</td><td class="n">${fmt(m.outflowCents)}</td><td class="n ${m.netCents < 0 ? 'bx-warn' : ''}">${fmt(m.netCents)}</td></tr>`).join('')}</tbody>
+      </table></div>`;
+  } catch (err) {
+    out.innerHTML = `<p class="msg" role="alert">${esc(err.message)}</p>`;
+  }
+}
+</script>
+</body>
+</html>

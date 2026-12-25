@@ -1,0 +1,12 @@
+{
+  "name": "@banrox/furnishing-diff",
+  "version": "0.1.0",
+  "description": "Compare two months of Metro 2 files and flag changes a furnisher should not make, such as a moved DOFD or a skipped delinquency bucket.",
+  "type": "module",
+  "license": "Apache-2.0",
+  "main": "src/index.js",
+  "exports": "./src/index.js",
+  "bin": { "furnishing-diff": "bin/cli.js" },
+  "engines": { "node": ">=20" },
+  "scripts": { "test": "node --test \"test/*.test.js\"" }
+}

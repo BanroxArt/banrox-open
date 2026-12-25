@@ -1,0 +1,18 @@
+[
+ {"name":"metro2-lint","group":"Credit reporting files","what":"Checks a lender's monthly Metro 2 file for mistakes before it goes to the credit bureaus."},
+ {"name":"cpeg-lint","group":"Credit reporting files","what":"Checks business credit files in Experian's commercial (CPEG) layout."},
+ {"name":"reject-decoder","group":"Credit reporting files","what":"Explains in plain words why a bureau rejected records in a file."},
+ {"name":"furnishing-diff","group":"Credit reporting files","what":"Compares this month's file with last month's and flags changes that shouldn't happen."},
+ {"name":"furnisher-readiness","group":"Credit reporting files","what":"Checks whether a company is ready to start reporting to the bureaus."},
+ {"name":"credit-codes","group":"Credit reporting files","what":"Plain-word lookup for Metro 2 codes: status, special comments, ECOA and more."},
+ {"name":"eoscar-sandbox","group":"Disputes and deadlines","what":"Practice answering a credit dispute the way it works in e-OSCAR."},
+ {"name":"fcra-clock","group":"Disputes and deadlines","what":"Tracks FCRA deadlines, like the 30-day window to finish a dispute."},
+ {"name":"dofd-timeline","group":"Disputes and deadlines","what":"Works out the date of first delinquency and when a late mark must come off."},
+ {"name":"adverse-action-mapper","group":"Lending decisions and fair lending","what":"Turns the reasons behind a declined application into the reasons the denial notice must give."},
+ {"name":"fairlens","group":"Lending decisions and fair lending","what":"Checks lending decisions for unfair outcomes between groups."},
+ {"name":"enforcement-atlas","group":"Lending decisions and fair lending","what":"Index of government actions against companies for credit reporting and lending violations."},
+ {"name":"credit-report-parser","group":"Data for builders","what":"Reads a credit report and turns it into clean data."},
+ {"name":"cashflow-features","group":"Data for builders","what":"Turns bank transactions into the numbers lenders use for cash-flow underwriting."},
+ {"name":"shared-credit-ledger","group":"Data for builders","what":"Tracks shared credit lines with more than one borrower and how each person gets reported."},
+ {"name":"credit-fixtures","group":"Data for builders","what":"Realistic synthetic sample credit files and reports for testing."}
+]

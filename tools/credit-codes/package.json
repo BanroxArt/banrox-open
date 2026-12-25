@@ -1,0 +1,13 @@
+{
+  "name": "@banrox/credit-codes",
+  "version": "0.1.0",
+  "description": "Plain-word lookup for Metro 2 credit reporting codes: account status, special comment, compliance condition, ECOA, account type, portfolio type and more.",
+  "type": "module",
+  "license": "Apache-2.0",
+  "main": "src/index.js",
+  "exports": "./src/index.js",
+  "bin": { "credit-codes": "bin/cli.js" },
+  "files": ["src", "bin", "README.md"],
+  "engines": { "node": ">=20" },
+  "scripts": { "test": "node --test \"test/*.test.js\"" }
+}

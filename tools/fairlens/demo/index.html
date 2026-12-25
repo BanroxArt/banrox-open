@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>fairlens: screen lending decisions for outcome gaps between groups | Banrox Open</title>
+<meta name="description" content="Free open-source tool that checks lending decisions in a CSV for approval-rate gaps between groups: adverse impact ratio, four-fifths rule, SMD.">
+<!-- bx:seo -->
+<link rel="canonical" href="https://banrox.github.io/banrox-open/tools/fairlens/demo/">
+<meta name="robots" content="index,follow">
+<meta property="og:type" content="website"><meta property="og:site_name" content="Banrox Open">
+<meta property="og:title" content="fairlens: screen lending decisions for outcome gaps between groups | Banrox Open"><meta property="og:description" content="Free open-source tool that checks lending decisions in a CSV for approval-rate gaps between groups: adverse impact ratio, four-fifths rule, SMD.">
+<meta property="og:url" content="https://banrox.github.io/banrox-open/tools/fairlens/demo/"><meta name="twitter:card" content="summary">
+<link rel="icon" href="https://banrox.github.io/banrox-open/assets/banrox-logo-header.svg" type="image/svg+xml">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://banrox.com/#organization","name":"Banrox Inc.","url":"https://banrox.com","logo":"https://banrox.github.io/banrox-open/assets/banrox-logo-header.svg","address":{"@type":"PostalAddress","streetAddress":"40 N Altadena Dr, Ste 105","addressLocality":"Pasadena","addressRegion":"CA","postalCode":"91107","addressCountry":"US"}},{"@type":"SoftwareApplication","@id":"https://banrox.github.io/banrox-open/tools/fairlens/demo/#app","name":"fairlens","description":"Free open-source tool that checks lending decisions in a CSV for approval-rate gaps between groups: adverse impact ratio, four-fifths rule, SMD.","url":"https://banrox.github.io/banrox-open/tools/fairlens/demo/","applicationCategory":"DeveloperApplication","operatingSystem":"Any (Node.js 20+, modern browser)","isAccessibleForFree":true,"license":"https://www.apache.org/licenses/LICENSE-2.0","dateModified":"2026-12-24","publisher":{"@id":"https://banrox.com/#organization"},"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"sameAs":"https://github.com/banrox/banrox-open/tree/main/tools/fairlens"},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Banrox Open","item":"https://banrox.github.io/banrox-open/"},{"@type":"ListItem","position":2,"name":"fairlens","item":"https://banrox.github.io/banrox-open/tools/fairlens/demo/"}]},{"@type":"FAQPage","mainEntity":[{"@type":"Question","name":"What is the four-fifths rule?","acceptedAnswer":{"@type":"Answer","text":"It comes from the federal Uniform Guidelines on Employee Selection Procedures. A selection rate for any group that is less than four-fifths (80 percent) of the rate for the group with the highest rate is generally treated as evidence of adverse impact. Lenders often borrow it as a screening threshold."}},{"@type":"Question","name":"Does a ratio below 0.8 mean the lender broke the law?","acceptedAnswer":{"@type":"Answer","text":"No. fairlens is a screening aid, not a legal fair-lending determination. A low ratio is a signal to look closer, and a full review considers legitimate business needs, less discriminatory alternatives and many other factors."}},{"@type":"Question","name":"Why does it warn about small groups?","acceptedAnswer":{"@type":"Answer","text":"Rates from a handful of applications swing widely by chance. With fewer than 30 records, or fewer than 5 approvals or denials, the ratio and the z-test are unreliable."}},{"@type":"Question","name":"Where do group labels come from?","acceptedAnswer":{"@type":"Answer","text":"From your own data. Lenders often do not collect protected characteristics for non-mortgage credit, so group labels may be estimated. fairlens does not estimate them."}}]}]}</script>
+<!-- /bx:seo -->
+<link rel="stylesheet" href="../../../assets/banrox.css">
+<style>
+  .skip{position:absolute;left:-9999px}.skip:focus{left:16px;top:16px;background:var(--brand);color:#fff;padding:8px 12px;border-radius:10px;z-index:10}
+  article>section{margin-top:56px}
+  article ul{padding-left:20px;color:var(--muted)}article li{margin:6px 0}
+  h3{font-size:16px;margin:20px 0 6px}
+  .tool{display:grid;gap:20px;grid-template-columns:1fr}.tool>*{min-width:0}
+  @media (min-width:900px){.tool{grid-template-columns:4fr 7fr}}
+  .field{margin-bottom:14px}.hint{font-size:12px;color:var(--subtle);margin-top:4px}
+  .trio{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(110px,1fr))}
+  .actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:8px}
+  button{transition:transform .15s cubic-bezier(.16,1,.3,1),background .15s}button:hover{background:var(--brand-bright)}button.bx-ghost:hover{background:rgba(194,200,230,.08)}button:active{transform:translateY(1px) scale(.98)}
+  .empty{color:var(--subtle);border:1px dashed var(--line);border-radius:var(--r);padding:28px;text-align:center}
+  .scroll{overflow-x:auto}
+  td.n,th.n{text-align:right;font-family:var(--mono);font-size:13px;white-space:nowrap}
+  .bars{display:grid;gap:10px;margin:4px 0 20px}
+  .bar{display:grid;grid-template-columns:minmax(70px,120px) 1fr 56px;gap:10px;align-items:center;font-size:13px}
+  .bar i{display:block;height:10px;border-radius:999px;background:var(--brand)}
+  .bar i.low{background:var(--warning)}
+  .bar b{font:500 13px var(--mono);text-align:right}
+  .msg{margin:8px 0 0;padding:10px 12px;border-radius:10px;background:rgba(248,152,40,.1);font-size:14px}
+  .msg.err{background:rgba(255,107,107,.1)}
+  pre code{white-space:pre-wrap}
+  @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<div class="bx-wrap">
+  <header class="bx-top"><a class="bx-home" href="../../../"><img src="../../../assets/banrox-logo-header.svg" alt="Banrox" width="112" height="24"><span class="bx-name">Open</span></a><span class="bx-tag">fairlens</span></header>
+  <main id="main">
+  <article>
+    <h1>Fair<em>lens</em></h1>
+    <p class="bx-lede">fairlens is a free, open-source tool that checks a CSV of lending decisions for unequal outcomes between groups, using approval rates, the adverse impact ratio, denial-rate gaps and the standardized mean difference.</p>
+
+    <section>
+      <h2>What it checks</h2>
+      <ul>
+        <li>Approval and denial rate for each group.</li>
+        <li>Adverse impact ratio against a reference group, flagged when it falls below the four-fifths (0.8) threshold.</li>
+        <li>Denial-rate gap against the reference group, in percentage points.</li>
+        <li>A two-proportion z-test and two-sided p-value for each approval-rate gap.</li>
+        <li>Standardized mean difference (Cohen's d) of an optional score column.</li>
+        <li>Warnings for groups under 30 records or with fewer than 5 approvals or denials.</li>
+      </ul>
+    </section>
+
+    <section aria-labelledby="try">
+      <h2 id="try">Try it</h2>
+      <div class="tool">
+        <form id="form" class="bx-card" novalidate>
+          <div class="field">
+            <label for="csv">Decisions CSV</label>
+            <textarea id="csv" rows="10" spellcheck="false" aria-describedby="csv-hint"></textarea>
+            <div id="csv-hint" class="hint">One row per application. Outcome values: approved/denied, yes/no or 1/0. Data stays in your browser.</div>
+          </div>
+          <div class="trio">
+            <div class="field"><label for="gcol">Group column</label><input id="gcol" value="group"></div>
+            <div class="field"><label for="ocol">Outcome column</label><input id="ocol" value="approved"></div>
+            <div class="field"><label for="scol">Score column</label><input id="scol" value="score"></div>
+          </div>
+          <div class="field"><label for="ref">Reference group</label><input id="ref" aria-describedby="ref-hint"><div id="ref-hint" class="hint">Leave empty to use the group with the highest approval rate.</div></div>
+          <div class="actions">
+            <button type="submit">Run check</button>
+            <button type="button" class="bx-ghost" id="sample">Load sample</button>
+          </div>
+        </form>
+        <div class="bx-card" id="out" aria-live="polite">
+          <p class="empty">Results show here. Press <strong>Load sample</strong> for 344 synthetic decisions across three groups.</p>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2>How to use it</h2>
+      <h3>Command line</h3>
+      <pre><code>node tools/fairlens/bin/cli.js decisions.csv --group group --outcome approved --score score
+node tools/fairlens/bin/cli.js decisions.csv --reference "Group A" --json</code></pre>
+      <h3>Library</h3>
+      <pre><code>import { parseCSV, analyze } from '@banrox/fairlens';
+
+const result = analyze(parseCSV(csvText), { group: 'group', outcome: 'approved', score: 'score' });
+for (const g of result.groups) console.log(g.group, g.approvalRate, g.air, g.belowThreshold);</code></pre>
+    </section>
+
+    <section>
+      <h2>Methods</h2>
+      <ul>
+        <li>Approval rate: p = approved / n. Denial rate = 1 - p.</li>
+        <li>Adverse impact ratio: AIR = p(group) / p(reference). Flagged when AIR &lt; 0.8.</li>
+        <li>Denial-rate gap = (denial rate of group - denial rate of reference) x 100 percentage points.</li>
+        <li>Two-proportion z-test: pooled p = (x1 + x2) / (n1 + n2); SE = sqrt(p(1 - p)(1/n1 + 1/n2)); z = (p1 - p2) / SE; two-sided p-value = 2(1 - &Phi;(|z|)).</li>
+        <li>Standardized mean difference: d = (mean1 - mean2) / s, with pooled s = sqrt(((n1 - 1)s1&sup2; + (n2 - 1)s2&sup2;) / (n1 + n2 - 2)).</li>
+        <li>The reference group is the one with the highest approval rate unless you pick one.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>Frequently asked questions</h2>
+      <h3>What is the four-fifths rule?</h3>
+      <p>It comes from the federal Uniform Guidelines on Employee Selection Procedures. A selection rate for any group that is less than four-fifths (80 percent) of the rate for the group with the highest rate is generally treated as evidence of adverse impact. Lenders often borrow it as a screening threshold.</p>
+      <h3>Does a ratio below 0.8 mean the lender broke the law?</h3>
+      <p>No. fairlens is a screening aid, not a legal fair-lending determination. A low ratio is a signal to look closer, and a full review considers legitimate business needs, less discriminatory alternatives and many other factors.</p>
+      <h3>Why does it warn about small groups?</h3>
+      <p>Rates from a handful of applications swing widely by chance. With fewer than 30 records, or fewer than 5 approvals or denials, the ratio and the z-test are unreliable.</p>
+      <h3>Where do group labels come from?</h3>
+      <p>From your own data. Lenders often do not collect protected characteristics for non-mortgage credit, so group labels may be estimated. fairlens does not estimate them.</p>
+    </section>
+
+    <section>
+      <h2>Sources</h2>
+      <ul>
+        <li><a href="https://www.ecfr.gov/current/title-29/subtitle-B/chapter-XIV/part-1607/section-1607.4">29 CFR 1607.4(D), the four-fifths rule (eCFR)</a></li>
+        <li><a href="https://www.eeoc.gov/laws/guidance/questions-and-answers-clarify-and-provide-common-interpretation-uniform-guidelines">Uniform Guidelines questions and answers (EEOC)</a></li>
+        <li><a href="https://www.ecfr.gov/current/title-12/chapter-X/part-1002">12 CFR Part 1002, Regulation B (eCFR)</a></li>
+        <li><a href="https://www.consumerfinance.gov/rules-policy/regulations/1002/">Regulation B with official interpretations (CFPB)</a></li>
+      </ul>
+    </section>
+
+    <p class="hint">Last updated <time datetime="2026-12-24">24 December 2026</time></p>
+  </article>
+  </main>
+  <footer class="bx-foot">Banrox Open · Apache-2.0 · Educational tool, not legal advice. Banrox is not a consumer reporting agency.</footer>
+</div>
+
+<script type="module">
+import { parseCSV, analyze } from '../src/index.js';
+
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const pct = (x) => (x * 100).toFixed(1) + '%';
+const f = (x, d = 3) => (x == null ? '-' : x.toFixed(d));
+
+// Synthetic sample from a seeded generator, so it is the same every time.
+function sample() {
+  let s = 20261224;
+  const rnd = () => ((s = (s * 1103515245 + 12345) % 2147483648) / 2147483648);
+  const lines = ['id,group,approved,score'];
+  let id = 1;
+  for (const [g, n, rate, mu] of [['Group A', 180, 0.72, 690], ['Group B', 140, 0.54, 662], ['Group C', 24, 0.67, 680]]) {
+    for (let i = 0; i < n; i++) {
+      const score = Math.round(mu + (rnd() + rnd() + rnd() - 1.5) * 70);
+      lines.push(`${id++},${g},${rnd() < rate ? 'approved' : 'denied'},${score}`);
+    }
+  }
+  return lines.join('\n');
+}
+
+$('sample').addEventListener('click', () => { $('csv').value = sample(); $('ref').value = ''; run(); });
+$('form').addEventListener('submit', (e) => { e.preventDefault(); run(); });
+
+function run() {
+  const out = $('out');
+  try {
+    const rows = parseCSV($('csv').value);
+    if (!rows.length) throw new Error('Paste a CSV with a header row first.');
+    const score = $('scol').value.trim();
+    const res = analyze(rows, {
+      group: $('gcol').value.trim(), outcome: $('ocol').value.trim(),
+      score: score && score in rows[0] ? score : undefined,
+      reference: $('ref').value.trim() || undefined,
+    });
+    const max = Math.max(...res.groups.map((g) => g.approvalRate)) || 1;
+    out.innerHTML = `
+      <h3 style="margin-top:0">Approval rate by group</h3>
+      <div class="bars">${res.groups.map((g) => `<div class="bar"><span>${esc(g.group)}</span><i class="${g.belowThreshold ? 'low' : ''}" style="width:${(g.approvalRate / max) * 100}%"></i><b>${pct(g.approvalRate)}</b></div>`).join('')}</div>
+      <div class="scroll"><table>
+        <caption class="hint" style="text-align:left;caption-side:bottom;padding-top:8px">Reference group: ${esc(res.reference)}. AIR below ${res.threshold} is flagged.</caption>
+        <thead><tr><th scope="col">Group</th><th class="n" scope="col">n</th><th class="n" scope="col">Approved</th><th class="n" scope="col">AIR</th><th class="n" scope="col">Denial gap</th><th class="n" scope="col">p-value</th><th class="n" scope="col">SMD</th></tr></thead>
+        <tbody>${res.groups.map((g) => `<tr>
+          <th scope="row">${esc(g.group)}${g.reference ? ' <span class="bx-chip">reference</span>' : ''}</th>
+          <td class="n">${g.n}</td><td class="n">${pct(g.approvalRate)}</td>
+          <td class="n ${g.belowThreshold ? 'bx-warn' : ''}">${f(g.air)}${g.belowThreshold ? ' (below)' : ''}</td>
+          <td class="n">${g.reference ? '-' : (g.denialGapPts >= 0 ? '+' : '') + g.denialGapPts.toFixed(1) + ' pts'}</td>
+          <td class="n">${f(g.p)}</td><td class="n">${f(g.smd, 2)}</td></tr>`).join('')}</tbody>
+      </table></div>
+      ${res.warnings.map((w) => `<p class="msg">${esc(w)}</p>`).join('')}
+      <p class="hint" style="margin-top:14px">Screening aid only. Not a legal fair-lending determination.</p>`;
+  } catch (err) {
+    out.innerHTML = `<p class="msg err" role="alert">${esc(err.message)}</p>`;
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,12 @@
+{
+  "name": "@banrox/dofd-timeline",
+  "version": "0.1.0",
+  "description": "Find the date of first delinquency from a payment history and the FCRA dates negative items must stop being reported.",
+  "type": "module",
+  "license": "Apache-2.0",
+  "main": "src/index.js",
+  "exports": "./src/index.js",
+  "bin": { "dofd-timeline": "bin/cli.js" },
+  "engines": { "node": ">=20" },
+  "scripts": { "test": "node --test test/*.test.js" }
+}

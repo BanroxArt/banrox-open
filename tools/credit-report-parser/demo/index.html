@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>credit-report-parser: turn credit report text into clean data | Banrox Open</title>
+<meta name="description" content="Free tool that reads the text of a credit report and returns tradelines, inquiries, public records and personal info as clean JSON. Runs in your browser.">
+<!-- bx:seo -->
+<link rel="canonical" href="https://banrox.github.io/banrox-open/tools/credit-report-parser/demo/">
+<meta name="robots" content="index,follow">
+<meta property="og:type" content="website"><meta property="og:site_name" content="Banrox Open">
+<meta property="og:title" content="credit-report-parser: turn credit report text into clean data | Banrox Open"><meta property="og:description" content="Free tool that reads the text of a credit report and returns tradelines, inquiries, public records and personal info as clean JSON. Runs in your browser.">
+<meta property="og:url" content="https://banrox.github.io/banrox-open/tools/credit-report-parser/demo/"><meta name="twitter:card" content="summary">
+<link rel="icon" href="https://banrox.github.io/banrox-open/assets/banrox-logo-header.svg" type="image/svg+xml">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://banrox.com/#organization","name":"Banrox Inc.","url":"https://banrox.com","logo":"https://banrox.github.io/banrox-open/assets/banrox-logo-header.svg","address":{"@type":"PostalAddress","streetAddress":"40 N Altadena Dr, Ste 105","addressLocality":"Pasadena","addressRegion":"CA","postalCode":"91107","addressCountry":"US"}},{"@type":"SoftwareApplication","@id":"https://banrox.github.io/banrox-open/tools/credit-report-parser/demo/#app","name":"credit-report-parser","description":"Free tool that reads the text of a credit report and returns tradelines, inquiries, public records and personal info as clean JSON. Runs in your browser.","url":"https://banrox.github.io/banrox-open/tools/credit-report-parser/demo/","applicationCategory":"DeveloperApplication","operatingSystem":"Any (Node.js 20+, modern browser)","isAccessibleForFree":true,"license":"https://www.apache.org/licenses/LICENSE-2.0","dateModified":"2026-12-24","publisher":{"@id":"https://banrox.com/#organization"},"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"sameAs":"https://github.com/banrox/banrox-open/tree/main/tools/credit-report-parser"},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Banrox Open","item":"https://banrox.github.io/banrox-open/"},{"@type":"ListItem","position":2,"name":"credit-report-parser","item":"https://banrox.github.io/banrox-open/tools/credit-report-parser/demo/"}]},{"@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Which credit report layouts does it read?","acceptedAnswer":{"@type":"Answer","text":"Text where each section has a heading and each field is on its own \"Label: value\" line, which is how most report PDFs read once their text is copied out. Table layouts that put several accounts side by side are not supported."}},{"@type":"Question","name":"Why did my PDF come back empty?","acceptedAnswer":{"@type":"Answer","text":"Many report PDFs use embedded subset fonts or are scanned images, so their text cannot be read without a full PDF library or OCR. Open the PDF, select all, copy, and paste the text into the box instead."}},{"@type":"Question","name":"Is my report uploaded anywhere?","acceptedAnswer":{"@type":"Answer","text":"No. Parsing happens in your browser tab, and the page sends nothing over the network."}},{"@type":"Question","name":"How does it decide an account is negative?","acceptedAnswer":{"@type":"Answer","text":"It looks for words such as late, past due, charge off, collection, repossession, foreclosure or bankruptcy in the status, remarks or payment history, or a past due amount above zero."}},{"@type":"Question","name":"Where can I get my credit reports?","acceptedAnswer":{"@type":"Answer","text":"Federal law lets you get free reports from each nationwide consumer reporting agency through AnnualCreditReport.com, the source the FTC and CFPB point to."}}]}]}</script>
+<!-- /bx:seo -->
+<link rel="stylesheet" href="../../../assets/banrox.css">
+<style>
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:14px}
+  .file{font-size:13px;color:var(--subtle);margin-top:10px}
+  .file input{padding:6px;font-size:13px}
+  #text{min-height:260px}
+  .stats{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin:0 0 18px}
+  .stats div{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px}
+  .stats strong{display:block;font-size:22px;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+  .stats span{font-size:13px;color:var(--subtle)}
+  .scroll{overflow-x:auto}
+  td.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .neg{color:var(--danger);font-weight:600;font-size:12px}
+  .tabs{display:flex;gap:6px;margin:0 0 14px;flex-wrap:wrap}
+  .tabs button{background:transparent;border:1px solid var(--line);color:var(--muted)}
+  .tabs button[aria-selected="true"]{background:var(--brand);border-color:var(--brand);color:#fff}
+  .msg{margin:10px 0 0;font-size:14px}
+  .empty{color:var(--subtle);margin:0}
+  h3{font-size:16px;margin:22px 0 8px}
+  button:active{transform:translateY(1px)}
+  @media (max-width:760px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  @media (max-width:640px){.bx-wrap{padding:24px 16px 48px}}
+  @media (prefers-reduced-motion:reduce){button:active{transform:none}}
+</style>
+</head>
+<body>
+<div class="bx-wrap">
+  <header class="bx-top"><a class="bx-home" href="../../../"><img src="../../../assets/banrox-logo-header.svg" alt="Banrox" width="112" height="24"><span class="bx-name">Open</span></a><span class="bx-tag">credit-report-parser</span></header>
+
+  <main>
+  <article>
+    <h1>Credit report <em>parser</em></h1>
+    <p class="bx-lede">credit-report-parser is a free, open-source tool that reads the text of a consumer credit report and turns it into structured data.</p>
+
+    <section aria-labelledby="does">
+      <h2 id="does">What it does</h2>
+      <ul>
+        <li>Finds the report sections by their headings: personal information, accounts (including negative, good-standing and collection groupings), hard and soft inquiries, and public records.</li>
+        <li>Reads each account's creditor, account number, type, status, balance, credit limit, high credit, monthly payment, past due amount, dates (opened, reported, closed, last payment, first delinquency), responsibility and remarks, using common label variations.</li>
+        <li>Turns amounts into numbers and dates into ISO format (YYYY-MM-DD, or YYYY-MM when the report gives only a month).</li>
+        <li>Keeps only the last four digits of an SSN, never the full number.</li>
+        <li>Marks accounts as open or closed and as negative when the status, remarks or past due amount show a delinquency, and totals balances, past due amounts and revolving utilization.</li>
+        <li>Lists every line it could not understand instead of dropping it, so nothing is lost silently.</li>
+        <li>Reads text out of simple PDFs in the browser with no libraries. PDFs with embedded subset fonts, scans or encryption are not supported; paste their text instead.</li>
+      </ul>
+    </section>
+
+    <section aria-labelledby="tool">
+      <h2 id="tool">Parse a report</h2>
+      <p class="bx-lede">Everything runs in your browser and nothing is uploaded. Paste the report text, or open a .txt or .pdf file.</p>
+      <div class="bx-card">
+        <label for="text">Report text</label>
+        <textarea id="text" spellcheck="false" aria-describedby="text-help"></textarea>
+        <div class="file" id="text-help"><label for="file">Or open a file (.txt or .pdf)</label><input type="file" id="file" accept=".txt,.pdf,text/plain,application/pdf"></div>
+        <p class="msg" id="msg" role="status"></p>
+        <div class="row">
+          <button type="button" id="run">Parse report</button>
+          <button type="button" class="bx-ghost" id="sample">Load sample</button>
+          <button type="button" class="bx-ghost" id="clear">Clear</button>
+        </div>
+      </div>
+      <div class="bx-card" style="margin-top:20px" id="out" aria-live="polite">
+        <p class="empty">Results show here: a summary, then tabs for accounts, inquiries, public records, personal information and the raw JSON.</p>
+      </div>
+    </section>
+
+    <section aria-labelledby="use">
+      <h2 id="use">How to use it</h2>
+      <p>From the command line (Node 20 or later, no dependencies). Use - to read from stdin.</p>
+      <pre><code>node tools/credit-report-parser/bin/cli.js report.txt
+node tools/credit-report-parser/bin/cli.js report.pdf --json
+pbpaste | node tools/credit-report-parser/bin/cli.js - --json</code></pre>
+      <p>As a library:</p>
+      <pre><code>import { parseReport, extractPdfText } from '@banrox/credit-report-parser';
+
+const text = await extractPdfText(pdfBytes); // or text you already have
+const report = parseReport(text);
+console.log(report.summary, report.tradelines[0]);</code></pre>
+    </section>
+
+    <section aria-labelledby="faq">
+      <h2 id="faq">Frequently asked questions</h2>
+      <h3>Which credit report layouts does it read?</h3>
+      <p>Text where each section has a heading and each field is on its own "Label: value" line, which is how most report PDFs read once their text is copied out. Table layouts that put several accounts side by side are not supported.</p>
+      <h3>Why did my PDF come back empty?</h3>
+      <p>Many report PDFs use embedded subset fonts or are scanned images, so their text cannot be read without a full PDF library or OCR. Open the PDF, select all, copy, and paste the text into the box instead.</p>
+      <h3>Is my report uploaded anywhere?</h3>
+      <p>No. Parsing happens in your browser tab, and the page sends nothing over the network.</p>
+      <h3>How does it decide an account is negative?</h3>
+      <p>It looks for words such as late, past due, charge off, collection, repossession, foreclosure or bankruptcy in the status, remarks or payment history, or a past due amount above zero.</p>
+      <h3>Where can I get my credit reports?</h3>
+      <p>Federal law lets you get free reports from each nationwide consumer reporting agency through AnnualCreditReport.com, the source the FTC and CFPB point to.</p>
+    </section>
+
+    <section aria-labelledby="sources">
+      <h2 id="sources">Sources</h2>
+      <ul>
+        <li><a href="https://www.annualcreditreport.com/">AnnualCreditReport.com</a>, the official site for free credit reports</li>
+        <li><a href="https://www.consumerfinance.gov/consumer-tools/credit-reports-and-scores/">CFPB: credit reports and scores</a></li>
+        <li><a href="https://www.law.cornell.edu/uscode/text/15/1681g">15 U.S.C. 1681g: disclosures to consumers (FCRA section 609)</a></li>
+        <li><a href="https://www.law.cornell.edu/uscode/text/15/1681j">15 U.S.C. 1681j: charges for certain disclosures (FCRA section 612)</a></li>
+        <li><a href="https://opensource.adobe.com/dc-acrobat-sdk-docs/pdfstandards/PDF32000_2008.pdf">ISO 32000-1 (PDF 1.7) specification, as published by Adobe</a></li>
+      </ul>
+      <p>Last updated <time datetime="2026-12-24">24 December 2026</time></p>
+    </section>
+  </article>
+  </main>
+
+  <footer class="bx-foot">Banrox Open · Apache-2.0 · Educational tool, not legal advice. Banrox is not a consumer reporting agency.</footer>
+</div>
+
+<script type="module">
+import { parseReport, extractPdfText } from '../src/index.js';
+import { generateReport, formatReportText } from '../../credit-fixtures/src/index.js';
+
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const money = (n) => (n == null ? '' : '$' + n.toLocaleString('en-US'));
+let result = null, tab = 'accounts';
+
+function run() {
+  const text = $('text').value;
+  if (!text.trim()) { $('msg').innerHTML = '<span class="bx-warn">Paste report text or open a file first.</span>'; return; }
+  result = parseReport(text);
+  $('msg').textContent = '';
+  render();
+}
+
+const table = (head, rows) => rows.length
+  ? `<div class="scroll"><table><thead><tr>${head.map((h) => `<th scope="col">${h}</th>`).join('')}</tr></thead><tbody>${rows.join('')}</tbody></table></div>`
+  : '<p class="empty">None found.</p>';
+
+function panel() {
+  const r = result, P = r.personal;
+  if (tab === 'accounts') return table(['Creditor', 'Account', 'Status', 'Balance', 'Limit', 'Past due', 'Opened'],
+    r.tradelines.map((t) => `<tr><td>${esc(t.creditor)}${t.negative ? ' <span class="neg">Negative</span>' : ''}${t.open ? '' : '<br><span style="font-size:12px;color:var(--subtle)">Closed</span>'}</td>
+      <td><code>${esc(t.accountNumber)}</code><br><span style="font-size:12px;color:var(--subtle)">${esc(t.accountType)}</span></td>
+      <td>${esc(t.status)}</td><td class="num">${money(t.balance)}</td><td class="num">${money(t.creditLimit)}</td><td class="num">${money(t.pastDue)}</td><td>${esc(t.dateOpened)}</td></tr>`));
+  if (tab === 'inquiries') return `<h3 style="margin-top:0">Hard inquiries</h3>${table(['Date', 'Creditor'], r.inquiries.map((q) => `<tr><td>${esc(q.date)}</td><td>${esc(q.creditor)}</td></tr>`))}
+    <h3>Soft inquiries</h3>${table(['Date', 'Creditor'], r.softInquiries.map((q) => `<tr><td>${esc(q.date)}</td><td>${esc(q.creditor)}</td></tr>`))}`;
+  if (tab === 'records') return table(['Type', 'Filed', 'Status', 'Amount', 'Court'], r.publicRecords.map((p) => `<tr><td>${esc(p.type)}</td><td>${esc(p.dateFiled)}</td><td>${esc(p.status)}</td><td class="num">${money(p.amount)}</td><td>${esc(p.court)}</td></tr>`));
+  if (tab === 'personal') return table(['Field', 'Value'], [
+    ...P.names.map((n, i) => ['Name' + (i ? ' (other)' : ''), n]), ['SSN', P.ssnLast4], ['Date of birth', P.dob],
+    ...P.addresses.map((a) => [a.current ? 'Current address' : 'Previous address', a.text]), ...P.employers.map((e) => ['Employer', e]), ...P.phones.map((p) => ['Phone', p]),
+  ].filter(([, v]) => v).map(([k, v]) => `<tr><th scope="row">${esc(k)}</th><td>${esc(v)}</td></tr>`));
+  return `<pre style="max-height:480px">${esc(JSON.stringify(r, null, 2))}</pre><button type="button" class="bx-ghost" id="copy">Copy JSON</button>`;
+}
+
+function render() {
+  const r = result, s = r.summary;
+  const tabs = [['accounts', `Accounts (${s.tradelines})`], ['inquiries', `Inquiries (${s.inquiries})`], ['records', `Public records (${s.publicRecords})`], ['personal', 'Personal'], ['json', 'JSON']];
+  $('out').innerHTML = `
+    <div class="stats">
+      <div><strong>${s.tradelines}</strong><span>accounts, ${s.open} open</span></div>
+      <div><strong class="${s.negative ? 'bx-err' : ''}">${s.negative}</strong><span>negative</span></div>
+      <div><strong>${money(s.totalBalance)}</strong><span>total balance</span></div>
+      <div><strong>${s.revolvingUtilization == null ? 'n/a' : s.revolvingUtilization + '%'}</strong><span>revolving use</span></div>
+      <div><strong>${s.inquiries}</strong><span>hard inquiries</span></div>
+    </div>
+    ${r.reportDate ? `<p style="margin:0 0 14px;color:var(--muted)">Report date ${esc(r.reportDate)}</p>` : ''}
+    ${r.warnings.map((w) => `<p class="bx-warn" style="margin:0 0 12px">${esc(w)}</p>`).join('')}
+    <div class="tabs" role="tablist" aria-label="Parsed data">${tabs.map(([id, l]) => `<button type="button" role="tab" id="tab-${id}" aria-selected="${id === tab}" aria-controls="panel">${l}</button>`).join('')}</div>
+    <div id="panel" role="tabpanel" aria-labelledby="tab-${tab}">${panel()}</div>
+    ${r.unparsed.length ? `<h3>Lines not understood (${r.unparsed.length})</h3><ul>${r.unparsed.map((u) => `<li><span style="color:var(--subtle)">${esc(u.section)}:</span> ${esc(u.line)}</li>`).join('')}</ul>` : ''}`;
+  for (const [id] of tabs) $(`tab-${id}`).addEventListener('click', () => { tab = id; render(); $(`tab-${id}`).focus(); });
+  $('copy')?.addEventListener('click', async () => { await navigator.clipboard.writeText(JSON.stringify(r, null, 2)); $('copy').textContent = 'Copied'; });
+}
+
+$('file').addEventListener('change', async () => {
+  const f = $('file').files[0];
+  if (!f) return;
+  const bytes = new Uint8Array(await f.arrayBuffer());
+  const isPdf = new TextDecoder('latin1').decode(bytes.subarray(0, 4)) === '%PDF';
+  if (!isPdf) { $('text').value = new TextDecoder().decode(bytes); run(); return; }
+  $('msg').textContent = 'Reading PDF text...';
+  try {
+    const text = await extractPdfText(bytes);
+    if (text.replace(/[^A-Za-z]/g, '').length < 40) throw new Error('No readable text found');
+    $('text').value = text;
+    $('msg').textContent = 'PDF text extracted. Check it reads correctly, then review the results below.';
+    run();
+  } catch (e) {
+    $('msg').innerHTML = `<span class="bx-warn">${esc(e.message)}. This PDF probably uses embedded fonts or is a scan. Open it, select all, copy, and paste the text here instead.</span>`;
+  }
+});
+$('run').addEventListener('click', run);
+$('sample').addEventListener('click', () => { $('text').value = formatReportText(generateReport({ seed: 9 })); tab = 'accounts'; run(); });
+$('clear').addEventListener('click', () => { $('text').value = ''; result = null; $('msg').textContent = ''; $('out').innerHTML = '<p class="empty">Cleared. Paste report text or load the sample.</p>'; });
+</script>
+</body>
+</html>

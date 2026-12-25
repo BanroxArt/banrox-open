@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>fcra-clock: compute FCRA dispute and freeze deadlines | Banrox Open</title>
+<meta name="description" content="Free open-source calculator for FCRA deadlines: 30 or 45 days to finish a credit dispute, 5 business days for notices, freezes, blocks and fraud alerts.">
+<!-- bx:seo -->
+<link rel="canonical" href="https://banrox.github.io/banrox-open/tools/fcra-clock/demo/">
+<meta name="robots" content="index,follow">
+<meta property="og:type" content="website"><meta property="og:site_name" content="Banrox Open">
+<meta property="og:title" content="fcra-clock: compute FCRA dispute and freeze deadlines | Banrox Open"><meta property="og:description" content="Free open-source calculator for FCRA deadlines: 30 or 45 days to finish a credit dispute, 5 business days for notices, freezes, blocks and fraud alerts.">
+<meta property="og:url" content="https://banrox.github.io/banrox-open/tools/fcra-clock/demo/"><meta name="twitter:card" content="summary">
+<link rel="icon" href="https://banrox.github.io/banrox-open/assets/banrox-logo-header.svg" type="image/svg+xml">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://banrox.com/#organization","name":"Banrox Inc.","url":"https://banrox.com","logo":"https://banrox.github.io/banrox-open/assets/banrox-logo-header.svg","address":{"@type":"PostalAddress","streetAddress":"40 N Altadena Dr, Ste 105","addressLocality":"Pasadena","addressRegion":"CA","postalCode":"91107","addressCountry":"US"}},{"@type":"SoftwareApplication","@id":"https://banrox.github.io/banrox-open/tools/fcra-clock/demo/#app","name":"fcra-clock","description":"Free open-source calculator for FCRA deadlines: 30 or 45 days to finish a credit dispute, 5 business days for notices, freezes, blocks and fraud alerts.","url":"https://banrox.github.io/banrox-open/tools/fcra-clock/demo/","applicationCategory":"DeveloperApplication","operatingSystem":"Any (Node.js 20+, modern browser)","isAccessibleForFree":true,"license":"https://www.apache.org/licenses/LICENSE-2.0","dateModified":"2026-12-24","publisher":{"@id":"https://banrox.com/#organization"},"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"sameAs":"https://github.com/banrox/banrox-open/tree/main/tools/fcra-clock"},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Banrox Open","item":"https://banrox.github.io/banrox-open/"},{"@type":"ListItem","position":2,"name":"fcra-clock","item":"https://banrox.github.io/banrox-open/tools/fcra-clock/demo/"}]},{"@type":"FAQPage","mainEntity":[{"@type":"Question","name":"How long does a credit bureau have to investigate a dispute?","acceptedAnswer":{"@type":"Answer","text":"30 days from when it receives the dispute, under 15 U.S.C. §1681i(a)(1)(A). It can be extended to 45 days if the consumer sends more relevant information during those 30 days."}},{"@type":"Question","name":"Are the 30 days calendar days or business days?","acceptedAnswer":{"@type":"Answer","text":"Calendar days. The statute does not move the deadline when day 30 is a weekend or holiday, so this tool does not either. The 5-day notice deadlines are business days."}},{"@type":"Question","name":"Which holidays does the tool skip?","acceptedAnswer":{"@type":"Answer","text":"The eleven US federal holidays in 5 U.S.C. §6103, as observed: a holiday on Saturday is skipped on the Friday before and a Sunday holiday on the Monday after. Juneteenth counts from 2021. Check whether your own compliance policy defines business days the same way."}},{"@type":"Question","name":"When must the consumer get the results?","acceptedAnswer":{"@type":"Answer","text":"Within 5 business days after the reinvestigation is completed, under §1681i(a)(6)(A)."}},{"@type":"Question","name":"Does the 45-day extension always apply when the consumer sends more documents?","acceptedAnswer":{"@type":"Answer","text":"No. It applies only when the information arrives within the 30-day period, and not when the bureau deletes or corrects the item within the 30 days (§1681i(a)(1)(C))."}}]}]}</script>
+<!-- /bx:seo -->
+<link rel="stylesheet" href="../../../assets/banrox.css">
+<style>
+  .skip{position:absolute;left:-9999px}.skip:focus{left:16px;top:16px;background:var(--brand);color:#fff;padding:8px 12px;border-radius:10px;z-index:10}
+  article>section{margin-top:56px}
+  article ul{padding-left:20px;color:var(--muted)}article li{margin:6px 0}
+  h3{font-size:16px;margin:20px 0 6px}
+  .tool{display:grid;gap:20px;grid-template-columns:1fr}
+  @media (min-width:860px){.tool{grid-template-columns:5fr 6fr}}
+  .field{margin-bottom:14px}.hint{font-size:12px;color:var(--subtle);margin-top:4px}
+  .pair{display:grid;gap:10px;grid-template-columns:1fr 1fr}
+  @media (max-width:420px){.pair{grid-template-columns:1fr}}
+  .check{display:flex;gap:8px;align-items:center;min-height:40px;font-size:14px;color:var(--muted);margin:0 0 10px}.check input{width:auto}
+  .actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:8px}
+  button{transition:transform .15s cubic-bezier(.16,1,.3,1),background .15s}button:hover{background:var(--brand-bright)}button.bx-ghost:hover{background:rgba(194,200,230,.08)}button:active{transform:translateY(1px) scale(.98)}
+  .empty{color:var(--subtle);border:1px dashed var(--line);border-radius:var(--r);padding:28px;text-align:center}
+  ol.clock{list-style:none;margin:0;padding:0}
+  ol.clock li{display:grid;grid-template-columns:112px 1fr;gap:14px;padding:14px 0;border-bottom:1px solid var(--line)}
+  ol.clock li:last-child{border-bottom:0}
+  .due{font:600 15px var(--mono);color:var(--ice)}
+  .meta{font-size:13px;color:var(--subtle);margin-top:2px}
+  .st{font-size:12px;margin-top:6px;display:inline-block;padding:2px 8px;border-radius:999px;background:rgba(38,75,255,.18);color:var(--ice)}
+  .st.overdue{background:rgba(255,107,107,.16);color:var(--danger)}.st.today{background:rgba(248,152,40,.16);color:var(--warning)}
+  .msg{margin:12px 0 0;padding:10px 12px;border-radius:10px;background:rgba(248,152,40,.1);font-size:14px}.msg.err{background:rgba(255,107,107,.1)}
+  pre code{white-space:pre-wrap}
+  @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<div class="bx-wrap">
+  <header class="bx-top"><a class="bx-home" href="../../../"><img src="../../../assets/banrox-logo-header.svg" alt="Banrox" width="112" height="24"><span class="bx-name">Open</span></a><span class="bx-tag">fcra-clock</span></header>
+  <main id="main">
+  <article>
+    <h1>FCRA <em>clock</em></h1>
+    <p class="bx-lede">fcra-clock is a free, open-source tool that computes the due dates the Fair Credit Reporting Act sets for credit disputes, security freezes, identity theft blocks and fraud alerts.</p>
+
+    <section>
+      <h2>What it does</h2>
+      <ul>
+        <li>Gives the 30-day deadline to finish a dispute reinvestigation, or 45 days when the consumer sends more relevant information inside the first 30 days.</li>
+        <li>Gives the 5-business-day deadlines to pass the dispute to the furnisher, send the results, explain a frivolous finding, and report a reinsertion.</li>
+        <li>Counts business days by skipping weekends and US federal holidays as observed, including Saturday holidays moved to Friday. You can turn holiday skipping off.</li>
+        <li>Covers the 4-business-day identity theft block, security freeze timing for phone, online and mail requests, and fraud alert end dates.</li>
+        <li>Shows days left or overdue as of a date you choose.</li>
+        <li>Uses UTC dates, so your time zone cannot move a deadline by a day.</li>
+      </ul>
+    </section>
+
+    <section aria-labelledby="try">
+      <h2 id="try">Try it</h2>
+      <div class="tool">
+        <div>
+          <form id="form" class="bx-card" novalidate>
+            <h3 style="margin-top:0">One dispute</h3>
+            <div class="field"><label for="received">Date the bureau received the dispute</label><input id="received" type="date" required></div>
+            <div class="field"><label for="extra">Date the consumer sent more information (optional)</label><input id="extra" type="date"></div>
+            <div class="pair">
+              <div class="field"><label for="completed">Reinvestigation finished (optional)</label><input id="completed" type="date"></div>
+              <div class="field"><label for="reinserted">Item reinserted (optional)</label><input id="reinserted" type="date"></div>
+            </div>
+            <div class="field"><label for="frivolous">Found frivolous or irrelevant (optional)</label><input id="frivolous" type="date"></div>
+            <div class="field"><label for="today">Count days left as of</label><input id="today" type="date"></div>
+            <label class="check"><input id="holidays" type="checkbox" checked> Skip US federal holidays in business days</label>
+            <div class="actions">
+              <button type="submit">Compute deadlines</button>
+              <button type="button" class="bx-ghost" id="sample">Load sample</button>
+            </div>
+          </form>
+          <form id="rule-form" class="bx-card" style="margin-top:16px" novalidate>
+            <h3 style="margin-top:0">Any other deadline</h3>
+            <div class="field"><label for="rule">Deadline</label><select id="rule"></select></div>
+            <div class="field"><label for="start">Start date</label><input id="start" type="date" required></div>
+            <div class="actions"><button type="submit">Compute</button></div>
+          </form>
+        </div>
+        <div class="bx-card" id="out" aria-live="polite">
+          <p class="empty">Deadlines show here. Press <strong>Load sample</strong> to see a dispute received the week before Thanksgiving.</p>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2>How to use it</h2>
+      <h3>Command line</h3>
+      <pre><code>node tools/fcra-clock/bin/cli.js dispute --received 2026-11-20 --extra-info 2026-12-01
+node tools/fcra-clock/bin/cli.js rule identityTheftBlock --from 2026-12-23 --json
+node tools/fcra-clock/bin/cli.js rules</code></pre>
+      <h3>Library</h3>
+      <pre><code>import { disputeClock, deadline, addBusinessDays } from '@banrox/fcra-clock';
+
+disputeClock({ received: '2026-11-20', completed: '2026-12-18' });
+// [{ id: 'notifyFurnisher', due: '2026-11-30', cite: '15 U.S.C. §1681i(a)(2)(A)', ... }, ...]
+deadline('freezePlaceMail', '2026-12-23').due;   // '2026-12-29'
+addBusinessDays('2026-07-02', 5);                 // '2026-07-10' (skips observed July 3)</code></pre>
+    </section>
+
+    <section>
+      <h2>Frequently asked questions</h2>
+      <h3>How long does a credit bureau have to investigate a dispute?</h3>
+      <p>30 days from when it receives the dispute, under 15 U.S.C. §1681i(a)(1)(A). It can be extended to 45 days if the consumer sends more relevant information during those 30 days.</p>
+      <h3>Are the 30 days calendar days or business days?</h3>
+      <p>Calendar days. The statute does not move the deadline when day 30 is a weekend or holiday, so this tool does not either. The 5-day notice deadlines are business days.</p>
+      <h3>Which holidays does the tool skip?</h3>
+      <p>The eleven US federal holidays in 5 U.S.C. §6103, as observed: a holiday on Saturday is skipped on the Friday before and a Sunday holiday on the Monday after. Juneteenth counts from 2021. Check whether your own compliance policy defines business days the same way.</p>
+      <h3>When must the consumer get the results?</h3>
+      <p>Within 5 business days after the reinvestigation is completed, under §1681i(a)(6)(A).</p>
+      <h3>Does the 45-day extension always apply when the consumer sends more documents?</h3>
+      <p>No. It applies only when the information arrives within the 30-day period, and not when the bureau deletes or corrects the item within the 30 days (§1681i(a)(1)(C)).</p>
+    </section>
+
+    <section>
+      <h2>Sources</h2>
+      <ul>
+        <li><a href="https://www.law.cornell.edu/uscode/text/15/1681i">15 U.S.C. §1681i, procedure in case of disputed accuracy (Cornell LII)</a></li>
+        <li><a href="https://www.law.cornell.edu/uscode/text/15/1681c-1">15 U.S.C. §1681c-1, fraud alerts and security freezes (Cornell LII)</a></li>
+        <li><a href="https://www.law.cornell.edu/uscode/text/15/1681c-2">15 U.S.C. §1681c-2, block of identity theft information (Cornell LII)</a></li>
+        <li><a href="https://www.ecfr.gov/current/title-12/chapter-X/part-1022/subpart-E/section-1022.43">12 CFR 1022.43, direct disputes (eCFR)</a></li>
+        <li><a href="https://www.law.cornell.edu/uscode/text/5/6103">5 U.S.C. §6103, federal holidays (Cornell LII)</a></li>
+        <li><a href="https://www.consumerfinance.gov/ask-cfpb/how-do-i-dispute-an-error-on-my-credit-report-en-314/">How to dispute an error on a credit report (CFPB)</a></li>
+      </ul>
+    </section>
+
+    <p class="hint">Last updated <time datetime="2026-12-24">24 December 2026</time></p>
+  </article>
+  </main>
+  <footer class="bx-foot">Banrox Open · Apache-2.0 · Educational tool, not legal advice. Banrox is not a consumer reporting agency.</footer>
+</div>
+
+<script type="module">
+import { disputeClock, deadline, status, RULES } from '../src/index.js';
+
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+$('today').value = new Date().toISOString().slice(0, 10);
+$('rule').innerHTML = Object.entries(RULES).map(([id, r]) => `<option value="${id}">${esc(r.label)} (${r.n} ${r.unit})</option>`).join('');
+
+function render(rows) {
+  const today = $('today').value || new Date().toISOString().slice(0, 10);
+  $('out').innerHTML = `<h3 style="margin-top:0">Deadlines</h3><ol class="clock">${rows.map((r) => {
+    const s = status(r.due, today);
+    const cls = s.state === 'overdue' ? 'overdue' : s.state === 'due today' ? 'today' : '';
+    const txt = s.state === 'open' ? `${s.daysLeft} days left` : s.state === 'overdue' ? `${-s.daysLeft} days overdue` : 'due today';
+    return `<li><div class="due">${r.due}</div><div><strong>${esc(r.label)}</strong>
+      <div class="meta">${r.n} ${r.unit} after ${esc(r.from)} (${r.start}). ${esc(r.cite)}</div>
+      ${r.note ? `<div class="meta bx-warn">${esc(r.note)}</div>` : ''}<span class="st ${cls}">${txt}</span></div></li>`;
+  }).join('')}</ol>`;
+}
+const fail = (e) => { $('out').innerHTML = `<p class="msg err" role="alert">${esc(e.message)}</p>`; };
+const opts = () => ({ holidays: $('holidays').checked });
+
+$('form').addEventListener('submit', (e) => {
+  e.preventDefault();
+  try {
+    if (!$('received').value) throw new Error('Enter the date the bureau received the dispute.');
+    const v = (id) => $(id).value || undefined;
+    render(disputeClock({ received: v('received'), extraInfo: v('extra'), completed: v('completed'), reinserted: v('reinserted'), frivolous: v('frivolous') }, opts()));
+  } catch (err) { fail(err); }
+});
+$('rule-form').addEventListener('submit', (e) => {
+  e.preventDefault();
+  try {
+    if (!$('start').value) throw new Error('Enter a start date.');
+    render([deadline($('rule').value, $('start').value, opts())]);
+  } catch (err) { fail(err); }
+});
+$('sample').addEventListener('click', () => {
+  $('received').value = '2026-11-20'; $('extra').value = '2026-12-01'; $('completed').value = '2026-12-18';
+  $('reinserted').value = ''; $('frivolous').value = ''; $('today').value = '2026-12-24';
+  $('form').requestSubmit();
+});
+</script>
+</body>
+</html>

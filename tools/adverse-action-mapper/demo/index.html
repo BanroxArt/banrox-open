@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>adverse-action-mapper: turn model reason codes into Reg B denial reasons | Banrox Open</title>
+<meta name="description" content="Free open-source tool that maps credit model reason codes to Reg B principal denial reasons and checks the FCRA credit score disclosure fields.">
+<!-- bx:seo -->
+<link rel="canonical" href="https://banrox.github.io/banrox-open/tools/adverse-action-mapper/demo/">
+<meta name="robots" content="index,follow">
+<meta property="og:type" content="website"><meta property="og:site_name" content="Banrox Open">
+<meta property="og:title" content="adverse-action-mapper: turn model reason codes into Reg B denial reasons | Banrox Open"><meta property="og:description" content="Free open-source tool that maps credit model reason codes to Reg B principal denial reasons and checks the FCRA credit score disclosure fields.">
+<meta property="og:url" content="https://banrox.github.io/banrox-open/tools/adverse-action-mapper/demo/"><meta name="twitter:card" content="summary">
+<link rel="icon" href="https://banrox.github.io/banrox-open/assets/banrox-logo-header.svg" type="image/svg+xml">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://banrox.com/#organization","name":"Banrox Inc.","url":"https://banrox.com","logo":"https://banrox.github.io/banrox-open/assets/banrox-logo-header.svg","address":{"@type":"PostalAddress","streetAddress":"40 N Altadena Dr, Ste 105","addressLocality":"Pasadena","addressRegion":"CA","postalCode":"91107","addressCountry":"US"}},{"@type":"SoftwareApplication","@id":"https://banrox.github.io/banrox-open/tools/adverse-action-mapper/demo/#app","name":"adverse-action-mapper","description":"Free open-source tool that maps credit model reason codes to Reg B principal denial reasons and checks the FCRA credit score disclosure fields.","url":"https://banrox.github.io/banrox-open/tools/adverse-action-mapper/demo/","applicationCategory":"DeveloperApplication","operatingSystem":"Any (Node.js 20+, modern browser)","isAccessibleForFree":true,"license":"https://www.apache.org/licenses/LICENSE-2.0","dateModified":"2026-12-24","publisher":{"@id":"https://banrox.com/#organization"},"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"sameAs":"https://github.com/banrox/banrox-open/tree/main/tools/adverse-action-mapper"},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Banrox Open","item":"https://banrox.github.io/banrox-open/"},{"@type":"ListItem","position":2,"name":"adverse-action-mapper","item":"https://banrox.github.io/banrox-open/tools/adverse-action-mapper/demo/"}]},{"@type":"FAQPage","mainEntity":[{"@type":"Question","name":"How many reasons does a denial notice need?","acceptedAnswer":{"@type":"Answer","text":"Reg B requires the specific principal reasons. The official commentary says that disclosing more than four reasons is not likely to be helpful, so this tool keeps four by default. You can change the limit."}},{"@type":"Question","name":"Can I just say the applicant failed our scoring model?","acceptedAnswer":{"@type":"Answer","text":"No. Reg B says a statement that the applicant did not meet internal standards or failed to achieve a qualifying score is not enough. The notice needs the specific reasons, which is what this tool helps produce."}},{"@type":"Question","name":"When is the credit score disclosure required?","acceptedAnswer":{"@type":"Answer","text":"When the decision was based in whole or in part on a consumer report, FCRA section 615(a) requires the adverse action notice to include the credit score used and related details, along with the key factors that hurt the score."}},{"@type":"Question","name":"Can I use my own reason codes?","acceptedAnswer":{"@type":"Answer","text":"Yes. Pass your own mapping table as JSON with the --map option, or as the map option in the library. The built-in table is only an example."}},{"@type":"Question","name":"Is the output ready to send to applicants?","acceptedAnswer":{"@type":"Answer","text":"No. It is a draft aid. Have compliance staff review the reasons and the notice wording before use."}}]}]}</script>
+<!-- /bx:seo -->
+<link rel="stylesheet" href="../../../assets/banrox.css">
+<style>
+  .skip{position:absolute;left:-9999px}.skip:focus{left:16px;top:16px;background:var(--brand);color:#fff;padding:8px 12px;border-radius:10px;z-index:10}
+  article>section{margin-top:56px}
+  article ul{padding-left:20px;color:var(--muted)}article li{margin:6px 0}
+  h3{font-size:16px;margin:20px 0 6px}
+  .tool{display:grid;gap:20px;grid-template-columns:1fr}.tool>*{min-width:0}
+  @media (min-width:860px){.tool{grid-template-columns:5fr 6fr}}
+  .field{margin-bottom:14px}.hint{font-size:12px;color:var(--subtle);margin-top:4px}
+  .pair{display:grid;gap:10px;grid-template-columns:1fr 1fr}
+  .actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:8px}
+  button{transition:transform .15s cubic-bezier(.16,1,.3,1),background .15s}button:hover{background:var(--brand-bright)}button.bx-ghost:hover{background:rgba(194,200,230,.08)}button:active{transform:translateY(1px) scale(.98)}
+  .empty{color:var(--subtle);border:1px dashed var(--line);border-radius:var(--r);padding:28px;text-align:center}
+  ol.reasons{padding-left:0;list-style:none;counter-reset:r;margin:0}
+  ol.reasons li{counter-increment:r;display:grid;grid-template-columns:32px 1fr;gap:10px;padding:12px 0;border-bottom:1px solid var(--line)}
+  ol.reasons li::before{content:counter(r);font:600 13px var(--mono);color:var(--ice);background:rgba(38,75,255,.22);border-radius:8px;height:26px;display:grid;place-items:center}
+  .codes{font:12px var(--mono);color:var(--subtle)}
+  .msg{margin:12px 0 0;padding:10px 12px;border-radius:10px;background:rgba(248,152,40,.1);font-size:14px}
+  .msg.err{background:rgba(255,107,107,.1)}
+  pre code{white-space:pre-wrap}
+  @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<div class="bx-wrap">
+  <header class="bx-top"><a class="bx-home" href="../../../"><img src="../../../assets/banrox-logo-header.svg" alt="Banrox" width="112" height="24"><span class="bx-name">Open</span></a><span class="bx-tag">adverse-action-mapper</span></header>
+  <main id="main">
+  <article>
+    <h1>Adverse action <em>mapper</em></h1>
+    <p class="bx-lede">adverse-action-mapper is a free, open-source tool that turns the reasons behind a declined credit application into the principal reasons a denial notice must state under Reg B, and checks the credit score disclosure the FCRA requires.</p>
+
+    <section>
+      <h2>What it does</h2>
+      <ul>
+        <li>Maps model reason codes or feature names to the sample reasons on Form C-1 (Appendix C to 12 CFR Part 1002).</li>
+        <li>Ranks reasons by contribution, or keeps your order when no contributions are given.</li>
+        <li>Merges codes that point to the same reason and keeps the top four by default.</li>
+        <li>Uses a mapping table you can replace with your own model's codes.</li>
+        <li>Lists codes it could not map so nothing is dropped silently.</li>
+        <li>Checks the FCRA credit score disclosure: score, range, date, source and up to four key factors, adding inquiries as a fifth factor when it is a key factor outside the top four.</li>
+        <li>Prints a plain-text block you can paste into a notice draft.</li>
+      </ul>
+    </section>
+
+    <section aria-labelledby="try">
+      <h2 id="try">Try it</h2>
+      <div class="tool">
+        <form id="form" class="bx-card" novalidate>
+          <div class="field">
+            <label for="reasons">Model reasons, one per line: code, contribution</label>
+            <textarea id="reasons" rows="6" spellcheck="false" aria-describedby="reasons-hint"></textarea>
+            <div id="reasons-hint" class="hint">Contribution is optional. Higher means more important.</div>
+          </div>
+          <div class="field">
+            <label for="map">Mapping table (JSON: code to reason)</label>
+            <textarea id="map" rows="6" spellcheck="false"></textarea>
+          </div>
+          <div class="pair">
+            <div class="field"><label for="score">Credit score</label><input id="score" inputmode="numeric"></div>
+            <div class="field"><label for="source">Score provider</label><input id="source"></div>
+            <div class="field"><label for="low">Lowest possible</label><input id="low" inputmode="numeric"></div>
+            <div class="field"><label for="high">Highest possible</label><input id="high" inputmode="numeric"></div>
+          </div>
+          <div class="field"><label for="date">Date of score</label><input id="date" type="date"></div>
+          <div class="field">
+            <label for="factors">Key factors, ranked, one per line</label>
+            <textarea id="factors" rows="4"></textarea>
+            <div class="hint">Leave the score fields empty if no consumer report score was used.</div>
+          </div>
+          <div class="actions">
+            <button type="submit">Map reasons</button>
+            <button type="button" class="bx-ghost" id="sample">Load sample</button>
+          </div>
+        </form>
+        <div class="bx-card" id="out" aria-live="polite">
+          <p class="empty">Results show here. Press <strong>Load sample</strong> to see a worked case with synthetic data.</p>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2>How to use it</h2>
+      <h3>Command line</h3>
+      <pre><code>node tools/adverse-action-mapper/bin/cli.js decision.json
+node tools/adverse-action-mapper/bin/cli.js decision.json --map my-map.json --json</code></pre>
+      <h3>Library</h3>
+      <pre><code>import { mapReasons, scoreDisclosure, noticeText } from '@banrox/adverse-action-mapper';
+
+const mapped = mapReasons(
+  [{ code: 'dti_high', contribution: 0.31 }, { code: 'delinquency_recent', contribution: 0.22 }],
+  { map: myMap, max: 4 }
+);
+const score = scoreDisclosure({ score: 604, rangeLow: 300, rangeHigh: 850,
+  date: '2026-12-01', source: 'Example Bureau', keyFactors: ['Balances too high'] });
+console.log(noticeText(mapped, score));</code></pre>
+    </section>
+
+    <section>
+      <h2>Methods</h2>
+      <ul>
+        <li>Each input code is looked up in the mapping table. Codes with no entry go to the unmapped list.</li>
+        <li>When every reason has a contribution, reasons are sorted from highest to lowest. Codes that map to the same Form C-1 reason are combined and their contributions are added: contribution(reason) = sum of contribution(code) for its codes.</li>
+        <li>The top N combined reasons are kept (N = 4 by default). The rest are returned as dropped.</li>
+        <li>Score disclosure keeps the first four key factors in the order given. If a factor mentioning inquiries is ranked fifth or lower, it is appended as a fifth factor.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>Frequently asked questions</h2>
+      <h3>How many reasons does a denial notice need?</h3>
+      <p>Reg B requires the specific principal reasons. The official commentary says that disclosing more than four reasons is not likely to be helpful, so this tool keeps four by default. You can change the limit.</p>
+      <h3>Can I just say the applicant failed our scoring model?</h3>
+      <p>No. Reg B says a statement that the applicant did not meet internal standards or failed to achieve a qualifying score is not enough. The notice needs the specific reasons, which is what this tool helps produce.</p>
+      <h3>When is the credit score disclosure required?</h3>
+      <p>When the decision was based in whole or in part on a consumer report, FCRA section 615(a) requires the adverse action notice to include the credit score used and related details, along with the key factors that hurt the score.</p>
+      <h3>Can I use my own reason codes?</h3>
+      <p>Yes. Pass your own mapping table as JSON with the --map option, or as the map option in the library. The built-in table is only an example.</p>
+      <h3>Is the output ready to send to applicants?</h3>
+      <p>No. It is a draft aid. Have compliance staff review the reasons and the notice wording before use.</p>
+    </section>
+
+    <section>
+      <h2>Sources</h2>
+      <ul>
+        <li><a href="https://www.ecfr.gov/current/title-12/chapter-X/part-1002/section-1002.9">12 CFR 1002.9, Notifications (eCFR)</a></li>
+        <li><a href="https://www.ecfr.gov/current/title-12/chapter-X/part-1002/appendix-Appendix%20C%20to%20Part%201002">Appendix C to Part 1002, Sample notification forms (eCFR)</a></li>
+        <li><a href="https://www.law.cornell.edu/uscode/text/15/1681m">FCRA section 615, 15 U.S.C. 1681m (Cornell LII)</a></li>
+        <li><a href="https://www.law.cornell.edu/uscode/text/15/1681g">FCRA section 609, 15 U.S.C. 1681g (Cornell LII)</a></li>
+        <li><a href="https://www.consumerfinance.gov/rules-policy/regulations/1002/">Regulation B with official interpretations (CFPB)</a></li>
+      </ul>
+    </section>
+
+    <p class="hint">Last updated <time datetime="2026-12-24">24 December 2026</time></p>
+  </article>
+  </main>
+  <footer class="bx-foot">Banrox Open · Apache-2.0 · Educational tool, not legal advice. Banrox is not a consumer reporting agency.</footer>
+</div>
+
+<script type="module">
+import { mapReasons, scoreDisclosure, noticeText, DEFAULT_MAP } from '../src/index.js';
+
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+$('map').value = JSON.stringify(DEFAULT_MAP, null, 2);
+
+$('sample').addEventListener('click', () => {
+  $('reasons').value = 'dti_high, 0.31\ndelinquency_recent, 0.22\nutilization_high, 0.12\ninquiries_recent, 0.09\nthin_file, 0.07\nmodel_v7_f112, 0.05';
+  $('map').value = JSON.stringify(DEFAULT_MAP, null, 2);
+  $('score').value = '604'; $('low').value = '300'; $('high').value = '850';
+  $('source').value = 'Example Bureau (synthetic)'; $('date').value = '2026-12-01';
+  $('factors').value = 'Proportion of balances to credit limits is too high\nSerious delinquency\nLength of time accounts have been established\nToo few accounts currently paid as agreed\nNumber of recent inquiries';
+  run();
+});
+
+$('form').addEventListener('submit', (e) => { e.preventDefault(); run(); });
+
+function run() {
+  const out = $('out');
+  try {
+    const reasons = $('reasons').value.split('\n').map((l) => l.trim()).filter(Boolean).map((l) => {
+      const [code, c] = l.split(',').map((s) => s.trim());
+      return c === undefined || c === '' ? { code } : { code, contribution: Number(c) };
+    });
+    let map;
+    try { map = JSON.parse($('map').value); } catch { throw new Error('The mapping table is not valid JSON.'); }
+    const mapped = mapReasons(reasons, { map });
+    const num = (id) => ($(id).value.trim() === '' ? NaN : Number($(id).value));
+    const usedScore = $('score').value.trim() !== '';
+    const disc = usedScore ? scoreDisclosure({
+      score: num('score'), rangeLow: num('low'), rangeHigh: num('high'), date: $('date').value, source: $('source').value.trim(),
+      keyFactors: $('factors').value.split('\n').map((s) => s.trim()).filter(Boolean),
+    }) : null;
+    const warn = [...mapped.warnings, ...(disc?.warnings ?? [])];
+    out.innerHTML = `
+      <h3 style="margin-top:0">Principal reasons</h3>
+      ${mapped.principal.length ? `<ol class="reasons">${mapped.principal.map((p) => `<li><div>${esc(p.reason)}<div class="codes">${esc(p.codes.join(', '))}${p.contribution == null ? '' : ` · contribution ${p.contribution.toFixed(2)}`}</div></div></li>`).join('')}</ol>` : '<p class="bx-err">None mapped.</p>'}
+      ${mapped.dropped.length ? `<p class="hint">Not shown on the notice: ${esc(mapped.dropped.map((d) => d.reason).join('; '))}</p>` : ''}
+      ${disc ? `<h3>Credit score disclosure <span class="bx-chip">${disc.complete ? 'complete' : 'incomplete'}</span></h3>` : ''}
+      ${warn.map((w) => `<p class="msg">${esc(w)}</p>`).join('')}
+      <h3>Notice draft</h3>
+      <pre><code>${esc(noticeText(mapped, disc))}</code></pre>`;
+  } catch (err) {
+    out.innerHTML = `<p class="msg err" role="alert">${esc(err.message)}</p>`;
+  }
+}
+</script>
+</body>
+</html>

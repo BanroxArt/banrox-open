@@ -1,0 +1,13 @@
+{
+  "name": "@banrox/metro2-lint",
+  "version": "0.1.0",
+  "description": "Checks a lender's Metro 2 (426-character) credit reporting file for mistakes before it goes to the bureaus.",
+  "type": "module",
+  "license": "Apache-2.0",
+  "main": "src/index.js",
+  "exports": "./src/index.js",
+  "bin": { "metro2-lint": "bin/cli.js" },
+  "files": ["src", "bin", "README.md"],
+  "engines": { "node": ">=20" },
+  "scripts": { "test": "node --test \"test/*.test.js\"" }
+}

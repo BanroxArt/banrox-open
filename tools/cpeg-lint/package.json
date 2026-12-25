@@ -1,0 +1,13 @@
+{
+  "name": "@banrox/cpeg-lint",
+  "version": "0.1.0",
+  "description": "Checks a fixed-length business credit (trade) file in an Experian commercial layout for mistakes before submission.",
+  "type": "module",
+  "license": "Apache-2.0",
+  "main": "src/index.js",
+  "exports": "./src/index.js",
+  "bin": { "cpeg-lint": "bin/cli.js" },
+  "files": ["src", "bin", "README.md"],
+  "engines": { "node": ">=20" },
+  "scripts": { "test": "node --test \"test/*.test.js\"" }
+}

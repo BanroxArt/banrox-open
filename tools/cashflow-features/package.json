@@ -1,0 +1,12 @@
+{
+  "name": "@banrox/cashflow-features",
+  "version": "0.1.0",
+  "description": "Turn bank transactions into cash-flow underwriting features: average daily balance, income, NSF and overdraft counts, volatility.",
+  "type": "module",
+  "license": "Apache-2.0",
+  "main": "src/index.js",
+  "exports": "./src/index.js",
+  "bin": { "cashflow-features": "bin/cli.js" },
+  "engines": { "node": ">=20" },
+  "scripts": { "test": "node --test test/*.test.js" }
+}

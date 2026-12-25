@@ -1,0 +1,12 @@
+{
+  "name": "@banrox/adverse-action-mapper",
+  "version": "0.1.0",
+  "description": "Map model reason codes to Reg B principal reasons and the FCRA §615 credit score disclosure.",
+  "type": "module",
+  "license": "Apache-2.0",
+  "main": "src/index.js",
+  "exports": "./src/index.js",
+  "bin": { "adverse-action-mapper": "bin/cli.js" },
+  "engines": { "node": ">=20" },
+  "scripts": { "test": "node --test test/*.test.js" }
+}

@@ -1,0 +1,12 @@
+{
+  "name": "@banrox/shared-credit-ledger",
+  "version": "0.1.0",
+  "description": "Track shared credit lines (joint, co-signer, authorized user) and how each person is reported: ECOA code, liability, Metro 2 segment.",
+  "type": "module",
+  "license": "Apache-2.0",
+  "main": "src/index.js",
+  "exports": "./src/index.js",
+  "bin": { "shared-credit-ledger": "bin/cli.js" },
+  "engines": { "node": ">=20" },
+  "scripts": { "test": "node --test test/*.test.js" }
+}

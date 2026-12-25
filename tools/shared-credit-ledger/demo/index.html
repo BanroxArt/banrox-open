@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>shared-credit-ledger: how each borrower on a shared credit line is reported | Banrox Open</title>
+<meta name="description" content="Free open-source tool that shows how joint borrowers, co-signers and authorized users are reported: ECOA code, liability and Metro 2 segment.">
+<!-- bx:seo -->
+<link rel="canonical" href="https://banrox.github.io/banrox-open/tools/shared-credit-ledger/demo/">
+<meta name="robots" content="index,follow">
+<meta property="og:type" content="website"><meta property="og:site_name" content="Banrox Open">
+<meta property="og:title" content="shared-credit-ledger: how each borrower on a shared credit line is reported | Banrox Open"><meta property="og:description" content="Free open-source tool that shows how joint borrowers, co-signers and authorized users are reported: ECOA code, liability and Metro 2 segment.">
+<meta property="og:url" content="https://banrox.github.io/banrox-open/tools/shared-credit-ledger/demo/"><meta name="twitter:card" content="summary">
+<link rel="icon" href="https://banrox.github.io/banrox-open/assets/banrox-logo-header.svg" type="image/svg+xml">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://banrox.com/#organization","name":"Banrox Inc.","url":"https://banrox.com","logo":"https://banrox.github.io/banrox-open/assets/banrox-logo-header.svg","address":{"@type":"PostalAddress","streetAddress":"40 N Altadena Dr, Ste 105","addressLocality":"Pasadena","addressRegion":"CA","postalCode":"91107","addressCountry":"US"}},{"@type":"SoftwareApplication","@id":"https://banrox.github.io/banrox-open/tools/shared-credit-ledger/demo/#app","name":"shared-credit-ledger","description":"Free open-source tool that shows how joint borrowers, co-signers and authorized users are reported: ECOA code, liability and Metro 2 segment.","url":"https://banrox.github.io/banrox-open/tools/shared-credit-ledger/demo/","applicationCategory":"DeveloperApplication","operatingSystem":"Any (Node.js 20+, modern browser)","isAccessibleForFree":true,"license":"https://www.apache.org/licenses/LICENSE-2.0","dateModified":"2026-12-24","publisher":{"@id":"https://banrox.com/#organization"},"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"sameAs":"https://github.com/banrox/banrox-open/tree/main/tools/shared-credit-ledger"},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Banrox Open","item":"https://banrox.github.io/banrox-open/"},{"@type":"ListItem","position":2,"name":"shared-credit-ledger","item":"https://banrox.github.io/banrox-open/tools/shared-credit-ledger/demo/"}]},{"@type":"FAQPage","mainEntity":[{"@type":"Question","name":"What is an ECOA code?","acceptedAnswer":{"@type":"Answer","text":"It is a one-character code in Metro 2 credit reporting that says how a person is tied to an account, for example individual, joint, authorized user or co-maker. It decides how the account shows up on each person's credit file."}},{"@type":"Question","name":"Is an authorized user responsible for the debt?","acceptedAnswer":{"@type":"Answer","text":"No. An authorized user can use the account but has no contractual duty to pay it. The account can still appear on their credit file with ECOA code 3."}},{"@type":"Question","name":"What is the difference between J1 and J2 segments?","acceptedAnswer":{"@type":"Answer","text":"Both carry another person linked to the same account. J1 is for someone at the same address as the person in the base segment, so it has no address fields. J2 carries its own address."}},{"@type":"Question","name":"Does a co-signer owe the full balance?","acceptedAnswer":{"@type":"Answer","text":"Yes, in general a co-signer is contractually liable for the whole debt if the borrower does not pay. Check the actual loan contract and state law for a specific case."}}]}]}</script>
+<!-- /bx:seo -->
+<link rel="stylesheet" href="../../../assets/banrox.css">
+<style>
+  .skip{position:absolute;left:-9999px}.skip:focus{left:16px;top:16px;background:var(--brand);color:#fff;padding:8px 12px;border-radius:10px;z-index:10}
+  article>section{margin-top:56px}
+  article ul{padding-left:20px;color:var(--muted)}article li{margin:6px 0}
+  h3{font-size:16px;margin:20px 0 6px}
+  .tool{display:grid;gap:20px;grid-template-columns:1fr}.tool>*{min-width:0}
+  @media (min-width:900px){.tool{grid-template-columns:4fr 7fr}}
+  .field{margin-bottom:14px}.hint{font-size:12px;color:var(--subtle);margin-top:4px}
+  .actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:8px}
+  button{transition:transform .15s cubic-bezier(.16,1,.3,1),background .15s}button:hover{background:var(--brand-bright)}button.bx-ghost:hover{background:rgba(194,200,230,.08)}button:active{transform:translateY(1px) scale(.98)}
+  .empty{color:var(--subtle);border:1px dashed var(--line);border-radius:var(--r);padding:28px;text-align:center}
+  .acct+.acct{margin-top:28px;padding-top:20px;border-top:1px solid var(--line)}
+  .acct h3{margin-top:0;display:flex;flex-wrap:wrap;gap:8px;align-items:baseline}
+  .acct h3 span{font:400 13px var(--mono);color:var(--subtle)}
+  .scroll{overflow-x:auto}
+  td.n,th.n{text-align:right;font-family:var(--mono);font-size:13px;white-space:nowrap}
+  .code{font:600 13px var(--mono);color:var(--ice);background:rgba(38,75,255,.22);border-radius:6px;padding:2px 7px}
+  .segs{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));margin-top:14px}
+  .segs div{border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--surface)}
+  .segs strong{font-family:var(--mono);font-size:13px}
+  .segs ul{margin:6px 0 0;padding-left:16px;font-size:13px}
+  .msg{margin:8px 0 0;padding:10px 12px;border-radius:10px;background:rgba(248,152,40,.1);font-size:14px}
+  .msg.err{background:rgba(255,107,107,.1)}
+  pre code{white-space:pre-wrap}
+  @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<div class="bx-wrap">
+  <header class="bx-top"><a class="bx-home" href="../../../"><img src="../../../assets/banrox-logo-header.svg" alt="Banrox" width="112" height="24"><span class="bx-name">Open</span></a><span class="bx-tag">shared-credit-ledger</span></header>
+  <main id="main">
+  <article>
+    <h1>Shared credit <em>ledger</em></h1>
+    <p class="bx-lede">shared-credit-ledger is a free, open-source tool that keeps track of credit lines with more than one person on them and shows how each person is reported: their ECOA code, what they owe and which Metro 2 segment carries them.</p>
+
+    <section>
+      <h2>What it does</h2>
+      <ul>
+        <li>Holds accounts with a primary borrower plus joint borrowers, co-signers and authorized users.</li>
+        <li>Assigns each person an ECOA code: 1 individual, 2 joint, 3 authorized user, 5 co-maker, 7 maker, T terminated, X deceased.</li>
+        <li>Shows who is liable and for how much: every contractually liable person owes the full balance; authorized users owe nothing.</li>
+        <li>Places the primary in the Metro 2 base segment and others in J1 (same address as the primary) or J2 (different address).</li>
+        <li>Lists what the base segment carries versus the J1 and J2 segments.</li>
+        <li>Posts charges and payments in integer cents, and marks people as removed or deceased.</li>
+        <li>Warns about combinations that need a closer look, such as authorized users on an installment loan.</li>
+      </ul>
+    </section>
+
+    <section aria-labelledby="try">
+      <h2 id="try">Try it</h2>
+      <div class="tool">
+        <form id="form" class="bx-card" novalidate>
+          <div class="field">
+            <label for="ledger">Ledger (JSON: one account or an array)</label>
+            <textarea id="ledger" rows="16" spellcheck="false" aria-describedby="ledger-hint"></textarea>
+            <div id="ledger-hint" class="hint">Roles: primary, joint, cosigner, authorized_user. Status: active, terminated or deceased. Balances in cents.</div>
+          </div>
+          <div class="actions">
+            <button type="submit">Show reporting</button>
+            <button type="button" class="bx-ghost" id="sample">Load sample</button>
+          </div>
+        </form>
+        <div class="bx-card" id="out" aria-live="polite">
+          <p class="empty">Results show here. Press <strong>Load sample</strong> for three synthetic accounts: a joint card, a co-signed auto loan and a card with a removed authorized user.</p>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2>How to use it</h2>
+      <h3>Command line</h3>
+      <pre><code>node tools/shared-credit-ledger/bin/cli.js ledger.json
+node tools/shared-credit-ledger/bin/cli.js ledger.json --json</code></pre>
+      <h3>Library</h3>
+      <pre><code>import { reportingPlan, post, setStatus } from '@banrox/shared-credit-ledger';
+
+let card = { id: 'CARD-1', type: 'revolving', balanceCents: 0, participants: [
+  { id: 'p1', name: 'Marisol Quint', role: 'primary', address: '12 Fernhill Rd' },
+  { id: 'p2', name: 'Ada Quint', role: 'authorized_user', address: '9 Lark Ct' },
+] };
+card = post(card, 12550);                 // $125.50 charge
+card = setStatus(card, 'p2', 'terminated'); // AU removed
+console.log(reportingPlan(card).people);</code></pre>
+    </section>
+
+    <section>
+      <h2>Methods</h2>
+      <ul>
+        <li>ECOA code: deceased gives X, terminated gives T. Otherwise authorized user gives 3, co-signer 5, joint 2. The primary gets 2 when an active joint borrower exists, 7 when an active co-signer exists and no joint borrower, and 1 when alone.</li>
+        <li>Liability per person = max(balance, 0) when the person is a primary, joint borrower or co-signer and is active; otherwise 0.</li>
+        <li>Total exposure = sum of per-person liability. It double counts on purpose, because each liable person can be pursued for the whole balance.</li>
+        <li>Segment: the primary is in the base segment. Anyone else is J1 when their address matches the primary's after removing case, spaces and punctuation, and J2 otherwise.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>Frequently asked questions</h2>
+      <h3>What is an ECOA code?</h3>
+      <p>It is a one-character code in Metro 2 credit reporting that says how a person is tied to an account, for example individual, joint, authorized user or co-maker. It decides how the account shows up on each person's credit file.</p>
+      <h3>Is an authorized user responsible for the debt?</h3>
+      <p>No. An authorized user can use the account but has no contractual duty to pay it. The account can still appear on their credit file with ECOA code 3.</p>
+      <h3>What is the difference between J1 and J2 segments?</h3>
+      <p>Both carry another person linked to the same account. J1 is for someone at the same address as the person in the base segment, so it has no address fields. J2 carries its own address.</p>
+      <h3>Does a co-signer owe the full balance?</h3>
+      <p>Yes, in general a co-signer is contractually liable for the whole debt if the borrower does not pay. Check the actual loan contract and state law for a specific case.</p>
+    </section>
+
+    <section>
+      <h2>Sources</h2>
+      <ul>
+        <li><a href="https://www.ecfr.gov/current/title-12/chapter-X/part-1002/section-1002.10">12 CFR 1002.10, Furnishing of credit information (eCFR)</a></li>
+        <li><a href="https://www.ecfr.gov/current/title-12/chapter-X/part-1002/section-1002.7">12 CFR 1002.7, Rules concerning extensions of credit (eCFR)</a></li>
+        <li><a href="https://www.law.cornell.edu/uscode/text/15/1681s-2">FCRA section 623, duties of furnishers, 15 U.S.C. 1681s-2 (Cornell LII)</a></li>
+        <li><a href="https://www.cdiaonline.org/">Consumer Data Industry Association, publisher of the Credit Reporting Resource Guide</a></li>
+      </ul>
+    </section>
+
+    <p class="hint">Last updated <time datetime="2026-12-24">24 December 2026</time></p>
+  </article>
+  </main>
+  <footer class="bx-foot">Banrox Open · Apache-2.0 · Educational tool, not legal advice. Banrox is not a consumer reporting agency.</footer>
+</div>
+
+<script type="module">
+import { reportingPlan, SEGMENT_FIELDS } from '../src/index.js';
+
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const money = (c) => (c < 0 ? '-' : '') + '$' + (Math.abs(c) / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+const SAMPLE = [
+  { id: 'CARD-4471', type: 'revolving', balanceCents: 245019, creditLimitCents: 800000, participants: [
+    { id: 'p1', name: 'Marisol Quint', role: 'primary', address: '12 Fernhill Rd, Dayton OH 45402' },
+    { id: 'p2', name: 'Theo Quint', role: 'joint', address: '12 FERNHILL RD., DAYTON OH 45402' },
+    { id: 'p3', name: 'Ada Quint', role: 'authorized_user', address: '9 Lark Ct, Akron OH 44301' } ] },
+  { id: 'AUTO-0928', type: 'installment', balanceCents: 1210050, participants: [
+    { id: 'b1', name: 'Dorian Pell', role: 'primary', address: '4 Granite Way, Boise ID 83702' },
+    { id: 'b2', name: 'Ruth Pell', role: 'cosigner', address: '88 Elm Ave, Nampa ID 83651' } ] },
+  { id: 'CARD-5120', type: 'revolving', balanceCents: 38812, participants: [
+    { id: 'k1', name: 'Kwame Osei', role: 'primary', address: '1 Juniper St, Tulsa OK 74103' },
+    { id: 'k2', name: 'Efua Osei', role: 'authorized_user', address: '1 Juniper St, Tulsa OK 74103', status: 'terminated' } ] },
+];
+
+$('sample').addEventListener('click', () => { $('ledger').value = JSON.stringify(SAMPLE, null, 2); run(); });
+$('form').addEventListener('submit', (e) => { e.preventDefault(); run(); });
+
+function run() {
+  const out = $('out');
+  try {
+    let data;
+    try { data = JSON.parse($('ledger').value); } catch { throw new Error('The ledger is not valid JSON.'); }
+    const plans = (Array.isArray(data) ? data : [data]).map(reportingPlan);
+    out.innerHTML = plans.map((p) => `
+      <div class="acct">
+        <h3>${esc(p.accountId)} <span>balance ${money(p.balanceCents)}</span></h3>
+        <div class="scroll"><table>
+          <thead><tr><th scope="col">Person</th><th scope="col">Role</th><th scope="col">ECOA</th><th scope="col">Segment</th><th class="n" scope="col">Owes</th></tr></thead>
+          <tbody>${p.people.map((x) => `<tr>
+            <th scope="row">${esc(x.name)}<div class="hint">${esc(x.note)}</div></th>
+            <td>${esc(x.role.replace('_', ' '))}${x.status !== 'active' ? ` <span class="bx-chip">${esc(x.status)}</span>` : ''}</td>
+            <td><span class="code">${esc(x.ecoa)}</span><div class="hint">${esc(x.ecoaMeaning)}</div></td>
+            <td>${x.segment}</td>
+            <td class="n">${money(x.liabilityCents)}</td></tr>`).join('')}</tbody>
+        </table></div>
+        <div class="segs">${['base', 'J1', 'J2'].filter((s) => p.segments[s].length).map((s) => `<div>
+          <strong>${s === 'base' ? 'Base segment' : s + ' segment'}</strong>
+          <div class="hint">${esc(p.people.filter((x) => x.segment === s).map((x) => x.name).join(', '))}</div>
+          <ul>${SEGMENT_FIELDS[s].map((f) => `<li>${esc(f)}</li>`).join('')}</ul></div>`).join('')}</div>
+        ${p.warnings.map((w) => `<p class="msg">${esc(w)}</p>`).join('')}
+      </div>`).join('');
+  } catch (err) {
+    out.innerHTML = `<p class="msg err" role="alert">${esc(err.message)}</p>`;
+  }
+}
+</script>
+</body>
+</html>

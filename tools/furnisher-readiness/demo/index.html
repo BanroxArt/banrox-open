@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>furnisher-readiness: check if a company is ready to report to the credit bureaus | Banrox Open</title>
+<meta name="description" content="Free checklist that scores whether a lender is ready to report to the credit bureaus: Metro 2 data, FCRA 623 duties, Regulation V policies and disputes.">
+<!-- bx:seo -->
+<link rel="canonical" href="https://banrox.github.io/banrox-open/tools/furnisher-readiness/demo/">
+<meta name="robots" content="index,follow">
+<meta property="og:type" content="website"><meta property="og:site_name" content="Banrox Open">
+<meta property="og:title" content="furnisher-readiness: check if a company is ready to report to the credit bureaus | Banrox Open"><meta property="og:description" content="Free checklist that scores whether a lender is ready to report to the credit bureaus: Metro 2 data, FCRA 623 duties, Regulation V policies and disputes.">
+<meta property="og:url" content="https://banrox.github.io/banrox-open/tools/furnisher-readiness/demo/"><meta name="twitter:card" content="summary">
+<link rel="icon" href="https://banrox.github.io/banrox-open/assets/banrox-logo-header.svg" type="image/svg+xml">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://banrox.com/#organization","name":"Banrox Inc.","url":"https://banrox.com","logo":"https://banrox.github.io/banrox-open/assets/banrox-logo-header.svg","address":{"@type":"PostalAddress","streetAddress":"40 N Altadena Dr, Ste 105","addressLocality":"Pasadena","addressRegion":"CA","postalCode":"91107","addressCountry":"US"}},{"@type":"SoftwareApplication","@id":"https://banrox.github.io/banrox-open/tools/furnisher-readiness/demo/#app","name":"furnisher-readiness","description":"Free checklist that scores whether a lender is ready to report to the credit bureaus: Metro 2 data, FCRA 623 duties, Regulation V policies and disputes.","url":"https://banrox.github.io/banrox-open/tools/furnisher-readiness/demo/","applicationCategory":"DeveloperApplication","operatingSystem":"Any (Node.js 20+, modern browser)","isAccessibleForFree":true,"license":"https://www.apache.org/licenses/LICENSE-2.0","dateModified":"2026-12-24","publisher":{"@id":"https://banrox.com/#organization"},"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"sameAs":"https://github.com/banrox/banrox-open/tree/main/tools/furnisher-readiness"},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Banrox Open","item":"https://banrox.github.io/banrox-open/"},{"@type":"ListItem","position":2,"name":"furnisher-readiness","item":"https://banrox.github.io/banrox-open/tools/furnisher-readiness/demo/"}]},{"@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Is a company required to report to the credit bureaus?","acceptedAnswer":{"@type":"Answer","text":"No. Furnishing is voluntary under the FCRA. Once a company does furnish, it takes on the duties in FCRA section 623 and, for most furnishers, the accuracy and dispute rules in Regulation V."}},{"@type":"Question","name":"How is the score calculated?","acceptedAnswer":{"@type":"Answer","text":"Each item has a weight of 1, 2 or 3. \"Yes\" earns the full weight, \"partial\" half and \"no\" or unanswered nothing. Items marked N/A are left out. The score is the share of available weight earned."}},{"@type":"Question","name":"What makes an item a blocker?","acceptedAnswer":{"@type":"Answer","text":"Some items are marked critical, such as dispute handling and date of first delinquency logic. A \"no\" on any critical item means \"Not ready\" whatever the score, and a \"partial\" on one caps the result at \"Nearly ready\"."}},{"@type":"Question","name":"How long does a furnisher have to answer a dispute?","acceptedAnswer":{"@type":"Answer","text":"Generally 30 days from when the consumer reporting agency receives the dispute, extendable to 45 days in some cases under FCRA section 611. Direct disputes under 12 CFR 1022.43 also have a 30-day period in most cases."}},{"@type":"Question","name":"Does a high score mean we are compliant?","acceptedAnswer":{"@type":"Answer","text":"No. The checklist is a planning aid. Confirm your program with counsel and with each bureau's onboarding requirements."}}]}]}</script>
+<!-- /bx:seo -->
+<link rel="stylesheet" href="../../../assets/banrox.css">
+<style>
+  .layout{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:20px;align-items:start}
+  .panel{position:sticky;top:16px}
+  .big{font-size:56px;font-weight:600;letter-spacing:-.03em;line-height:1;font-variant-numeric:tabular-nums}
+  .big small{font-size:18px;color:var(--subtle);font-weight:400}
+  .level{font-weight:600;margin:6px 0 14px}
+  .secs{list-style:none;padding:0;margin:0 0 14px;font-size:14px}
+  .secs li{display:flex;justify-content:space-between;gap:12px;padding:5px 0}
+  .secs b{font-variant-numeric:tabular-nums;font-weight:600}
+  .group{margin:0 0 18px}
+  .group h3{font-size:17px;margin:0 0 4px}
+  .group .sec-score{font-size:13px;color:var(--subtle);margin:0 0 10px}
+  fieldset.item{border:0;border-top:1px solid var(--line);margin:0;padding:12px 0}
+  fieldset.item legend{float:left;width:100%;padding:0;margin:0 0 8px;font-size:15px;color:var(--ink)}
+  fieldset.item legend .ref{display:block;font-size:12px;color:var(--subtle);margin-top:2px}
+  .crit{font-size:11px;font-weight:600;color:var(--warning);margin-left:6px;white-space:nowrap}
+  .seg{clear:both;display:flex;flex-wrap:wrap;gap:6px}
+  .seg input{position:absolute;opacity:0;width:1px;height:1px}
+  .seg label{margin:0;font-size:13px;padding:6px 14px;border:1px solid var(--line);border-radius:999px;cursor:pointer;color:var(--muted);min-height:40px;display:inline-flex;align-items:center}
+  .seg input:checked+label{background:var(--brand);border-color:var(--brand);color:#fff}
+  .seg input:focus-visible+label{outline:2px solid var(--brand-bright);outline-offset:2px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 18px}
+  .gaps{margin:0;padding-left:18px;font-size:14px}
+  .gaps li{margin:0 0 6px}
+  button:active{transform:translateY(1px)}
+  @media (max-width:860px){.layout{grid-template-columns:1fr}.panel{position:static;order:-1}}
+  @media (max-width:640px){.bx-wrap{padding:24px 16px 48px}}
+  @media (prefers-reduced-motion:reduce){button:active{transform:none}}
+</style>
+</head>
+<body>
+<div class="bx-wrap">
+  <header class="bx-top"><a class="bx-home" href="../../../"><img src="../../../assets/banrox-logo-header.svg" alt="Banrox" width="112" height="24"><span class="bx-name">Open</span></a><span class="bx-tag">furnisher-readiness</span></header>
+
+  <main>
+  <article>
+    <h1>Furnisher <em>readiness</em></h1>
+    <p class="bx-lede">furnisher-readiness is a free, open-source checklist that scores whether a company is ready to start reporting consumer accounts to the credit bureaus.</p>
+
+    <section aria-labelledby="checks">
+      <h2 id="checks">What it checks</h2>
+      <ul>
+        <li>Data and Metro 2 format: file production, field mapping, date of first delinquency logic, monthly reporting of every account, pre-submission checks, identity data, ECOA codes and secure transmission.</li>
+        <li>Bureau onboarding: furnisher agreements, accepted test files and e-OSCAR registration for disputes.</li>
+        <li>Regulation V policies (12 CFR 1022.42): written accuracy and integrity policies, Appendix E guidelines, periodic review, training and vendor oversight.</li>
+        <li>FCRA section 623 duties: no known errors, prompt corrections, disputed and closed-by-consumer codes, the negative information notice and identity theft blocks.</li>
+        <li>Dispute handling: bureau disputes within the FCRA deadline, direct disputes under 12 CFR 1022.43, frivolous dispute notices, sending results to every bureau and keeping records.</li>
+        <li>Monitoring: sample audits against the system of record, complaint tracking and bureau reject reports.</li>
+        <li>A 0 to 100 score weighted by importance, a readiness level, the blockers that must be fixed first, and the remaining gaps in priority order.</li>
+      </ul>
+    </section>
+
+    <section aria-labelledby="tool">
+      <h2 id="tool">Run the checklist</h2>
+      <p class="bx-lede">Answer each item. Unanswered items count as "no". Answers stay in this page and are not sent anywhere.</p>
+      <div class="row">
+        <button type="button" class="bx-ghost" id="sample">Load sample</button>
+        <button type="button" class="bx-ghost" id="reset">Reset</button>
+        <button type="button" id="save">Download answers</button>
+      </div>
+      <div class="layout">
+        <form id="list" class="bx-card" aria-label="Readiness checklist" onsubmit="return false"><p style="margin:0;color:var(--subtle)">Loading checklist...</p></form>
+        <aside class="bx-card panel" aria-live="polite" id="out"></aside>
+      </div>
+    </section>
+
+    <section aria-labelledby="use">
+      <h2 id="use">How to use it</h2>
+      <p>From the command line (Node 20 or later, no dependencies). Fill the template with yes, partial, no or na, then score it. The exit code is 0 only when the result is "Ready to report".</p>
+      <pre><code>node tools/furnisher-readiness/bin/cli.js --template &gt; answers.json
+node tools/furnisher-readiness/bin/cli.js answers.json
+node tools/furnisher-readiness/bin/cli.js answers.json --json</code></pre>
+      <p>As a library:</p>
+      <pre><code>import { score, SECTIONS, template } from '@banrox/furnisher-readiness';
+
+const result = score({ 'metro2-format': 'yes', 'dofd-logic': 'partial', 'eoscar': 'no' });
+console.log(result.score, result.label, result.blockers.map((b) =&gt; b.text));</code></pre>
+    </section>
+
+    <section aria-labelledby="faq">
+      <h2 id="faq">Frequently asked questions</h2>
+      <h3>Is a company required to report to the credit bureaus?</h3>
+      <p>No. Furnishing is voluntary under the FCRA. Once a company does furnish, it takes on the duties in FCRA section 623 and, for most furnishers, the accuracy and dispute rules in Regulation V.</p>
+      <h3>How is the score calculated?</h3>
+      <p>Each item has a weight of 1, 2 or 3. "Yes" earns the full weight, "partial" half and "no" or unanswered nothing. Items marked N/A are left out. The score is the share of available weight earned.</p>
+      <h3>What makes an item a blocker?</h3>
+      <p>Some items are marked critical, such as dispute handling and date of first delinquency logic. A "no" on any critical item means "Not ready" whatever the score, and a "partial" on one caps the result at "Nearly ready".</p>
+      <h3>How long does a furnisher have to answer a dispute?</h3>
+      <p>Generally 30 days from when the consumer reporting agency receives the dispute, extendable to 45 days in some cases under FCRA section 611. Direct disputes under 12 CFR 1022.43 also have a 30-day period in most cases.</p>
+      <h3>Does a high score mean we are compliant?</h3>
+      <p>No. The checklist is a planning aid. Confirm your program with counsel and with each bureau's onboarding requirements.</p>
+    </section>
+
+    <section aria-labelledby="sources">
+      <h2 id="sources">Sources</h2>
+      <ul>
+        <li><a href="https://www.law.cornell.edu/uscode/text/15/1681s-2">15 U.S.C. 1681s-2: responsibilities of furnishers (FCRA section 623)</a></li>
+        <li><a href="https://www.law.cornell.edu/uscode/text/15/1681i">15 U.S.C. 1681i: procedure in case of disputed accuracy (FCRA section 611)</a></li>
+        <li><a href="https://www.ecfr.gov/current/title-12/chapter-X/part-1022/subpart-E">12 CFR part 1022, subpart E: duties of furnishers (Regulation V)</a></li>
+        <li><a href="https://www.ecfr.gov/current/title-12/chapter-X/part-1022">12 CFR part 1022 (Regulation V), including Appendix E: interagency guidelines on furnished information</a></li>
+        <li><a href="https://www.ecfr.gov/current/title-16/chapter-I/subchapter-C/part-314">16 CFR part 314: Safeguards Rule</a></li>
+        <li><a href="https://www.cdiaonline.org/">Consumer Data Industry Association (CDIA)</a>, publisher of the Metro 2 Format and the Credit Reporting Resource Guide</li>
+        <li><a href="https://www.consumerfinance.gov/compliance/supervisory-guidance/">CFPB supervisory guidance</a></li>
+      </ul>
+      <p>Last updated <time datetime="2026-12-24">24 December 2026</time></p>
+    </section>
+  </article>
+  </main>
+
+  <footer class="bx-foot">Banrox Open · Apache-2.0 · Educational tool, not legal advice. Banrox is not a consumer reporting agency.</footer>
+</div>
+
+<script type="module">
+import { SECTIONS, score, template } from '../src/index.js';
+
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const CHOICES = [['yes', 'Yes'], ['partial', 'Partial'], ['no', 'No'], ['na', 'N/A']];
+let answers = template();
+
+$('list').innerHTML = SECTIONS.map((s) => `<div class="group" id="g-${s.id}">
+  <h3>${esc(s.title)}</h3><p class="sec-score" id="s-${s.id}"></p>
+  ${s.items.map((i) => `<fieldset class="item"><legend>${esc(i.text)}${i.critical ? '<span class="crit">Critical</span>' : ''}<span class="ref">${esc(i.ref)}</span></legend>
+    <div class="seg">${CHOICES.map(([v, l]) => `<input type="radio" name="${i.id}" id="${i.id}-${v}" value="${v}"><label for="${i.id}-${v}">${l}</label>`).join('')}</div>
+  </fieldset>`).join('')}</div>`).join('');
+
+function sync() {
+  for (const [id, v] of Object.entries(answers)) for (const [c] of CHOICES) $(`${id}-${c}`).checked = v === c;
+  render();
+}
+
+function render() {
+  const r = score(answers);
+  for (const s of r.sections) $(`s-${s.id}`).textContent = s.score == null ? 'Not applicable' : `Section score ${s.score}`;
+  const cls = r.level === 'ready' ? 'bx-ok' : r.level === 'nearly-ready' ? 'bx-warn' : 'bx-err';
+  const rest = r.gaps.filter((g) => !r.blockers.includes(g)).slice(0, 6);
+  $('out').innerHTML = `
+    <div class="big">${r.score}<small> / 100</small></div>
+    <p class="level ${cls}">${r.label}</p>
+    <p style="margin:0 0 12px;font-size:13px;color:var(--subtle)">${r.answered} of ${r.total} answered</p>
+    <ul class="secs">${r.sections.map((s) => `<li><span>${esc(s.title)}</span><b>${s.score ?? 'n/a'}</b></li>`).join('')}</ul>
+    ${r.blockers.length ? `<h3 style="font-size:15px;margin:16px 0 8px" class="bx-err">Blockers (${r.blockers.length})</h3><ul class="gaps">${r.blockers.slice(0, 6).map((b) => `<li>${esc(b.text)}</li>`).join('')}</ul>${r.blockers.length > 6 ? `<p style="font-size:13px;color:var(--subtle)">and ${r.blockers.length - 6} more</p>` : ''}` : ''}
+    ${rest.length ? `<h3 style="font-size:15px;margin:16px 0 8px">Next gaps to close</h3><ul class="gaps">${rest.map((g) => `<li>${esc(g.text)}</li>`).join('')}</ul>` : ''}
+    ${!r.gaps.length ? '<p class="bx-ok" style="margin:12px 0 0">No gaps left. Confirm the program with counsel and each bureau before the first file.</p>' : ''}`;
+}
+
+$('list').addEventListener('change', (e) => { if (e.target.name) { answers[e.target.name] = e.target.value; render(); } });
+$('reset').addEventListener('click', () => { answers = template(); sync(); });
+$('sample').addEventListener('click', () => {
+  // A synthetic lender part-way through onboarding.
+  const no = ['eoscar', 'negative-notice', 'complaints', 'frivolous-notice'];
+  const partial = ['field-mapping', 'pre-submit-checks', 'policy-review', 'training', 'direct-disputes', 'sample-audit'];
+  answers = Object.fromEntries(Object.keys(template()).map((k) => [k, no.includes(k) ? 'no' : partial.includes(k) ? 'partial' : k === 'ecoa-codes' ? 'na' : 'yes']));
+  sync();
+});
+$('save').addEventListener('click', () => {
+  const url = URL.createObjectURL(new Blob([JSON.stringify(answers, null, 2)], { type: 'application/json' }));
+  Object.assign(document.createElement('a'), { href: url, download: 'furnisher-readiness-answers.json' }).click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+});
+sync();
+</script>
+</body>
+</html>

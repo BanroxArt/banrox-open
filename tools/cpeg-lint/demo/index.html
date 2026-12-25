@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>cpeg-lint: check a business credit trade file before it goes to Experian | Banrox Open</title>
+<meta name="description" content="Free open-source checker for fixed-length business credit trade files. Finds bad lengths, dates, EINs, aging totals and trailer counts before you submit.">
+<!-- bx:seo -->
+<link rel="canonical" href="https://banrox.github.io/banrox-open/tools/cpeg-lint/demo/">
+<meta name="robots" content="index,follow">
+<meta property="og:type" content="website"><meta property="og:site_name" content="Banrox Open">
+<meta property="og:title" content="cpeg-lint: check a business credit trade file before it goes to Experian | Banrox Open"><meta property="og:description" content="Free open-source checker for fixed-length business credit trade files. Finds bad lengths, dates, EINs, aging totals and trailer counts before you submit.">
+<meta property="og:url" content="https://banrox.github.io/banrox-open/tools/cpeg-lint/demo/"><meta name="twitter:card" content="summary">
+<link rel="icon" href="https://banrox.github.io/banrox-open/assets/banrox-logo-header.svg" type="image/svg+xml">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://banrox.com/#organization","name":"Banrox Inc.","url":"https://banrox.com","logo":"https://banrox.github.io/banrox-open/assets/banrox-logo-header.svg","address":{"@type":"PostalAddress","streetAddress":"40 N Altadena Dr, Ste 105","addressLocality":"Pasadena","addressRegion":"CA","postalCode":"91107","addressCountry":"US"}},{"@type":"SoftwareApplication","@id":"https://banrox.github.io/banrox-open/tools/cpeg-lint/demo/#app","name":"cpeg-lint","description":"Free open-source checker for fixed-length business credit trade files. Finds bad lengths, dates, EINs, aging totals and trailer counts before you submit.","url":"https://banrox.github.io/banrox-open/tools/cpeg-lint/demo/","applicationCategory":"DeveloperApplication","operatingSystem":"Any (Node.js 20+, modern browser)","isAccessibleForFree":true,"license":"https://www.apache.org/licenses/LICENSE-2.0","dateModified":"2026-12-24","publisher":{"@id":"https://banrox.com/#organization"},"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"sameAs":"https://github.com/banrox/banrox-open/tree/main/tools/cpeg-lint"},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Banrox Open","item":"https://banrox.github.io/banrox-open/"},{"@type":"ListItem","position":2,"name":"cpeg-lint","item":"https://banrox.github.io/banrox-open/tools/cpeg-lint/demo/"}]},{"@type":"FAQPage","mainEntity":[{"@type":"Question","name":"What is a business trade file?","acceptedAnswer":{"@type":"Answer","text":"It is a file a supplier or lender sends to a business credit bureau with each business customer's balance, credit limit, terms and how far past due the account is. Bureaus use it to build business credit reports and scores."}},{"@type":"Question","name":"Are these the official Experian field positions?","acceptedAnswer":{"@type":"Answer","text":"No. Experian gives its commercial specification to data furnishers directly, and it is not public. The built-in layout is a working map; pass your own layout to match the specification you receive."}},{"@type":"Question","name":"Why must the aging buckets equal the balance?","acceptedAnswer":{"@type":"Answer","text":"The buckets split the balance by how late it is. If they do not add up, the bureau cannot tell how much is past due, and the record may be rejected or scored wrongly."}},{"@type":"Question","name":"Why is the EIN prefix checked?","acceptedAnswer":{"@type":"Answer","text":"The first two digits of an EIN come from a fixed IRS list. A prefix outside that list means the number was keyed wrong, which hurts matching to the right business."}}]}]}</script>
+<!-- /bx:seo -->
+<link rel="stylesheet" href="../../../assets/banrox.css">
+<style>
+  .bx-row{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+  .bx-upload{position:relative;display:inline-flex;align-items:center;font:600 14px var(--font);color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:12px 18px;cursor:pointer;margin:0}
+  .bx-upload:focus-within{outline:2px solid var(--brand-bright);outline-offset:2px}
+  .bx-upload input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%}
+  button:active,.bx-upload:active{transform:translateY(1px)}
+  button.bx-ghost:hover,.bx-upload:hover{color:var(--ink);border-color:var(--subtle)}
+  article>section{margin-top:44px}
+  h3{font-size:16px;margin:20px 0 4px}
+  article p,article li{color:var(--muted);max-width:68ch}
+  article ul{padding-left:20px}
+  .bx-stats{display:flex;flex-wrap:wrap;gap:8px 20px;margin:16px 0 12px;font-weight:600}
+  .bx-scroll{overflow-x:auto;border:1px solid var(--line);border-radius:10px}
+  .bx-scroll th,.bx-scroll td{white-space:nowrap}
+  .bx-scroll td.msg{white-space:normal;min-width:260px}
+  .bx-empty{color:var(--subtle);margin:16px 0 0}
+  textarea{white-space:pre;overflow-x:auto}
+  @media (max-width:640px){.bx-wrap{padding:20px 16px 48px}.bx-top{margin-bottom:28px}table{font-size:13px}}
+</style>
+</head>
+<body>
+<div class="bx-wrap">
+  <header class="bx-top"><a class="bx-home" href="../../../"><img src="../../../assets/banrox-logo-header.svg" alt="Banrox" width="112" height="24"><span class="bx-name">Open</span></a><span class="bx-tag">cpeg-lint</span></header>
+  <main>
+  <article>
+    <h1>cpeg-<em>lint</em></h1>
+    <p class="bx-lede">cpeg-lint is a free, open-source tool that checks a fixed-length business credit (trade) file in an Experian commercial layout for format and data mistakes before the file is submitted.</p>
+
+    <section aria-labelledby="checks">
+      <h2 id="checks">What it checks</h2>
+      <ul>
+        <li>A header record first and a trailer record last, with the trailer's detail record count and balance total matching the file.</li>
+        <li>Every record is the expected fixed length (300 characters in the built-in layout) and has a known record type.</li>
+        <li>Numeric fields hold only digits, and every date is a real MMDDYYYY date.</li>
+        <li>Date Opened and Date of Last Sale are not later than Date Reported, and the last sale is not before the account was opened.</li>
+        <li>The aging buckets (current, 1-30, 31-60, 61-90, 91+ days) add up to the Total Balance.</li>
+        <li>The Federal Tax ID (EIN) is present and does not use a prefix the IRS has never issued.</li>
+        <li>Required business name, address, city, a valid state code and a 5 or 9 digit zip.</li>
+        <li>Valid account status codes, duplicate account numbers, balances over the credit limit, blank terms, closed accounts that still carry a balance, and charge-offs with no balance.</li>
+      </ul>
+      <p>Experian shares its commercial reporting specification with data furnishers directly. The field positions here are this tool's working layout and must be checked against the specification you receive.</p>
+    </section>
+
+    <section aria-labelledby="try">
+      <h2 id="try">Check a file</h2>
+      <div class="bx-card">
+        <label for="input">Business trade file (one fixed-length record per line)</label>
+        <textarea id="input" spellcheck="false" autocomplete="off" aria-describedby="input-help"></textarea>
+        <p id="input-help" class="bx-empty" style="margin-top:8px">The file is checked in your browser and is not uploaded anywhere. Use test data.</p>
+        <div class="bx-row">
+          <button type="button" id="run">Check file</button>
+          <button type="button" class="bx-ghost" id="sample">Load sample</button>
+          <label class="bx-upload">Upload file<input type="file" id="file" accept=".txt,.dat,text/plain"></label>
+        </div>
+      </div>
+      <div id="results" aria-live="polite"><p class="bx-empty">Paste a file, upload one, or load the sample to see results.</p></div>
+    </section>
+
+    <section aria-labelledby="use">
+      <h2 id="use">How to use it</h2>
+      <p>From the command line (Node 20 or later). Exit code is 1 when errors are found.</p>
+      <pre><code>node tools/cpeg-lint/bin/cli.js trades.dat
+node tools/cpeg-lint/bin/cli.js trades.dat --json</code></pre>
+      <p>As a library, with the built-in layout or your own field map:</p>
+      <pre><code>import { lint, LAYOUT } from '@banrox/cpeg-lint';
+
+const result = lint(fileText);
+const custom = lint(fileText, { ...LAYOUT, recordLength: 320 });
+// { records, errors, warnings, issues: [{ line, severity, code, field, positions, message }] }</code></pre>
+    </section>
+
+    <section aria-labelledby="faq">
+      <h2 id="faq">Frequently asked questions</h2>
+      <h3>What is a business trade file?</h3>
+      <p>It is a file a supplier or lender sends to a business credit bureau with each business customer's balance, credit limit, terms and how far past due the account is. Bureaus use it to build business credit reports and scores.</p>
+      <h3>Are these the official Experian field positions?</h3>
+      <p>No. Experian gives its commercial specification to data furnishers directly, and it is not public. The built-in layout is a working map; pass your own layout to match the specification you receive.</p>
+      <h3>Why must the aging buckets equal the balance?</h3>
+      <p>The buckets split the balance by how late it is. If they do not add up, the bureau cannot tell how much is past due, and the record may be rejected or scored wrongly.</p>
+      <h3>Why is the EIN prefix checked?</h3>
+      <p>The first two digits of an EIN come from a fixed IRS list. A prefix outside that list means the number was keyed wrong, which hurts matching to the right business.</p>
+    </section>
+
+    <section aria-labelledby="sources">
+      <h2 id="sources">Sources</h2>
+      <ul>
+        <li><a href="https://www.irs.gov/businesses/small-businesses-self-employed/how-eins-are-assigned-and-valid-ein-prefixes">IRS: how EINs are assigned and valid EIN prefixes</a></li>
+        <li><a href="https://www.law.cornell.edu/uscode/text/15/1691">15 U.S.C. 1691, Equal Credit Opportunity Act (applies to business credit)</a></li>
+        <li><a href="https://www.ecfr.gov/current/title-12/chapter-X/part-1002">12 CFR Part 1002 (Regulation B)</a></li>
+        <li><a href="https://www.consumerfinance.gov/compliance/compliance-resources/other-applicable-requirements/fair-credit-reporting-act/">CFPB credit reporting requirements (consumer side, for comparison)</a></li>
+      </ul>
+      <p>Last updated <time datetime="2026-12-24">24 December 2026</time>.</p>
+    </section>
+  </article>
+  </main>
+  <footer class="bx-foot">Banrox Open · Apache-2.0 · Educational tool, not legal advice. Banrox is not a consumer reporting agency.</footer>
+</div>
+<script type="module">
+  import { lint, sampleFile } from '../src/index.js';
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+
+  function run() {
+    const text = $('input').value;
+    if (!text.trim()) { $('results').innerHTML = '<p class="bx-empty">Nothing to check yet. Paste a file or load the sample.</p>'; return; }
+    const r = lint(text);
+    const rows = r.issues.map((i) => `<tr><td>${i.line}</td><td class="${i.severity === 'error' ? 'bx-err' : 'bx-warn'}">${i.severity === 'error' ? 'Error' : 'Warning'}</td><td>${esc(i.field)}</td><td>${esc(i.positions)}</td><td class="msg">${esc(i.message)}</td></tr>`).join('');
+    $('results').innerHTML = `
+      <p class="bx-stats"><span>${r.records} detail records</span><span class="bx-err">${r.errors} errors</span><span class="bx-warn">${r.warnings} warnings</span></p>
+      ${r.issues.length ? `<div class="bx-scroll" role="region" aria-label="Issues found" tabindex="0"><table>
+        <caption class="bx-empty" style="text-align:left;padding:8px 10px;margin:0">Issues by line</caption>
+        <thead><tr><th scope="col">Line</th><th scope="col">Severity</th><th scope="col">Field</th><th scope="col">Positions</th><th scope="col">What is wrong</th></tr></thead>
+        <tbody>${rows}</tbody></table></div>` : '<p class="bx-ok">No issues found.</p>'}`;
+  }
+  $('run').addEventListener('click', run);
+  $('sample').addEventListener('click', () => { $('input').value = sampleFile(); run(); });
+  $('file').addEventListener('change', async (e) => { const f = e.target.files[0]; if (f) { $('input').value = await f.text(); run(); } });
+</script>
+</body>
+</html>
